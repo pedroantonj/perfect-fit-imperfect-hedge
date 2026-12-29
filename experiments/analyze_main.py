@@ -22,10 +22,18 @@ def rmse(x, prem):
     return float(np.sqrt(np.mean(x**2)) / prem)
 
 
-def load(path):
-    d = np.load(path)
-    m, t = re.search(r"_m([\d.]+)_T([\d.]+)\.npz", path.name).groups()
-    return float(m), float(t.rstrip(".")), d
+def _cells():
+    """Group per-(cell, N) files into one dict of arrays per cell."""
+    groups = {}
+    for path in sorted(RAW.glob("*.npz")):
+        tag, m, t = re.match(r"(.+?)_m([\d.]+)_T([\d.]+)_N\d+\.npz", path.name).groups()
+        groups.setdefault((tag, float(m), float(t)), []).append(path)
+    for (tag, m, t), paths in groups.items():
+        merged = {}
+        for p in paths:
+            d = np.load(p)
+            merged.update({k: d[k] for k in d.files if "|" in k or k in ("premium", "sigma_hat")})
+        yield tag, m, t, merged
 
 
 def paired_diff(a, b, prem, rng):
@@ -40,11 +48,9 @@ def paired_diff(a, b, prem, rng):
 
 def tables():
     rows = []
-    for path in sorted(RAW.glob("*.npz")):
-        m, t, d = load(path)
-        tag = path.name.split("_m")[0]
+    for tag, m, t, d in _cells():
         prem = float(d["premium"])
-        ns = sorted({int(k.split("|")[1]) for k in d.files if "|" in k})
+        ns = sorted({int(k.split("|")[1]) for k in d if "|" in k})
         for n in ns:
             for s in STRATS:
                 net, cost = d[f"{s}|{n}|pnl_net"], d[f"{s}|{n}|cost"]
@@ -66,8 +72,9 @@ def hypotheses():
     rng = make_rng(12345)
     res = {k: [] for k in ("H1", "H2", "H4a", "H4b", "H5")}
     detail = []
-    for path in sorted(RAW.glob("main_*.npz")):
-        m, t, d = load(path)
+    for tag, m, t, d in _cells():
+        if tag != "main":
+            continue
         prem, n = float(d["premium"]), N_PRIMARY
         f = {s: d[f"{s}|{n}|pnl_net"] + d[f"{s}|{n}|cost"] for s in STRATS}
         nt = {s: d[f"{s}|{n}|pnl_net"] for s in STRATS}
@@ -83,11 +90,13 @@ def hypotheses():
         detail.append(("H4b", m, t, "ratio DV/MV net vs free", r_net - r_free, np.nan, np.nan, r_net > r_free))
     # H3: slope N=40 -> 160 at ATM, T=0.25
     h3 = {}
-    atm = [p for p in RAW.glob("main_*.npz") if load(p)[:2] == (1.0, 0.25)]
+    atm = [d for tag, m, t, d in _cells() if (tag, m, t) == ("main", 1.0, 0.25)]
     if atm:
-        _, _, d = load(atm[0])
+        d = atm[0]
         prem = float(d["premium"])
         for s in ("BS", "HESTON", "MV"):
+            if f"{s}|{N_SECOND}|pnl_net" not in d:
+                continue  # N=160 not run yet: H3 reported as NOT RUN
             r40 = rmse(d[f"{s}|{N_PRIMARY}|pnl_net"] + d[f"{s}|{N_PRIMARY}|cost"], prem)
             r160 = rmse(d[f"{s}|{N_SECOND}|pnl_net"] + d[f"{s}|{N_SECOND}|cost"], prem)
             h3[s] = float(np.log(r160 / r40) / np.log(N_SECOND / N_PRIMARY))
@@ -101,8 +110,10 @@ def report(res, detail, h3):
     for k, req in need.items():
         n_ok = sum(res[k])
         L.append(f"| {k} | {n_ok}/{len(res[k])} | {req}/9 | {'SUPPORTED' if n_ok >= req else 'NOT SUPPORTED'} |")
+    if not h3:
+        L.append("| H3 | NOT RUN (N=160 not available) | all > -0.25 | NOT RUN |")
     if h3:
-        ok = all(v > -0.25 for v in h3.values())
+        ok = len(h3) == 3 and all(v > -0.25 for v in h3.values())
         L.append(f"| H3 | slopes {', '.join(f'{k}={v:.2f}' for k, v in h3.items())} | all > -0.25 | "
                  f"{'SUPPORTED' if ok else 'NOT SUPPORTED'} |")
     L += ["", "H2 is pilot-derived (exploratory). Per-cell paired differences "

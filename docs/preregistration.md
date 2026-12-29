@@ -81,4 +81,37 @@ No claim about real markets, about calibration quality, or of universal
 superiority of any strategy. Failed hypotheses are reported as failed.
 
 ## Deviations log
-(empty)
+Append-only. Nothing above this line has been edited since the freeze
+(the SHA-256 in docs/preregistration.sha256 is of the file with this section reading
+"(empty)"; verified to match after adding D1).
+
+**D1 - 2026-12-29, first run invalidated (numerical defect, not a design change).**
+The first full run used a Heston Fourier pricer with a fixed 64-node
+Gauss-Legendre rule. After the run, an implausible figure (delta-vega RMSE with
+costs of 14.8 premiums for the 1-month ATM cell) led to a check that showed
+delta errors up to 0.2 and dV/dv errors in the hundreds on simulated states of
+the experiment's own cells. The run is void (results/invalid_run1/). Honest
+disclosure: the auto-generated hypothesis table of that run was displayed in the
+same console output as the anomaly, so it was seen before the defect was
+diagnosed. It was NOT used to change any hypothesis, metric, decision rule,
+parameter, N grid, seed or cell. The pricer was replaced by a
+convergence-controlled quadrature (n vs 2n nodes, plus a truncation check on
+[U, 2U], errors raised rather than returned silently; tolerances fixed in code:
+price 1e-8, delta 1e-8, dV/dv 1e-6 absolute, 1e-8 relative) and validated against
+scipy.integrate.quad_vec on hard states before the re-run. The experiment is
+re-run with the identical design above. Operational changes with no effect on
+values: work split per (cell, N), shared evaluation of identical Fourier
+integrals between strategies.
+
+**D2 - 2026-12-29, quadrature tolerances loosened AFTER seeing a failure (disclosed).**
+D1 set absolute tolerances of 1e-8 for price and delta. On the state that broke
+the original 2048-node cap (k=159, v=0, S/K=1.31, tau=T/160) the integral needs
+U x4 and 32768 nodes, and there the n-vs-2n difference is floating-point noise
+(price 1.1e-6, delta 3.9e-8) that does not decrease with more nodes, so 1e-8 is
+unattainable in double precision. Tolerances were then set from the effect on the
+primary metric (derivation in the comment above TOL_* in src/pfih/models/heston.py):
+price 1e-5, delta 1e-5, dV/dv 1e-6 (absolute; relative 1e-8 unchanged). This
+choice was made after observing the failure, not before; it does not touch any
+hypothesis, metric or decision rule. Additional safeguards: errors are raised, the
+runner logs failed tasks, and every accepted evaluation passed both the n-vs-2n
+and the tail test.

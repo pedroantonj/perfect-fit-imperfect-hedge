@@ -25,10 +25,13 @@ def test_put_call_parity_and_monotone_in_strike():
 
 
 @pytest.mark.parametrize("tau", [0.01, 0.0833, 0.5, 2.0])
-def test_quadrature_converged(tau):
-    a = hs.price(100.0, 95.0, tau, R, Q, 0.04, P)  # default n
-    b = hs.price(100.0, 95.0, tau, R, Q, 0.04, P, n=1024)
-    assert a == pytest.approx(b, abs=1e-8)
+def test_converged_quadrature_matches_wide_fixed_rule(tau):
+    """Default (converged) price vs a fixed 2048-node rule on a doubled integration range."""
+    spot, v = np.array([100.0]), np.array([0.04])
+    a = float(hs.price(spot, 95.0, tau, R, Q, v, P)[0])
+    p1, p2, _, _ = hs._probabilities_fixed(spot, 95.0, np.array([tau]), R, Q, v, P, 2048, umult=2.0)
+    b = float((spot * np.exp(-Q * tau) * p1 - 95.0 * np.exp(-R * tau) * p2)[0])
+    assert a == pytest.approx(b, abs=2e-8)
 
 
 def test_delta_and_variance_sensitivity_match_finite_differences():

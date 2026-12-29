@@ -1,7 +1,7 @@
 # Status
 
 ## Phase
-3 - Mathematical implementation: done, awaiting approval for Phase 4.
+4 - Data and experiments: IN PROGRESS. Pricer being fixed; experiment must be re-run.
 
 ## Decisions
 - One flagship project: model misspecification and hedging error on SPX options.
@@ -49,8 +49,61 @@ Dec 29-Jan 1 theory + BS | Jan 2-5 Heston pricer | Jan 6-8 simulation + hedging
   vol; delta-vega uses a second call (same strike, maturity 2T) priced by the
   true model at close-out; drift mu is a price drift (r - q under Q).
 
+- !! FIRST EXPERIMENT RUN IS INVALID (2026-12-29). The Heston Fourier pricer used a
+  fixed 64-node rule that fails on states far from the strike with short
+  maturity (delta errors up to 0.2, dV/dv errors in the hundreds). Results moved
+  to results/invalid_run1/ (with README). The hypothesis verdicts produced from it
+  (e.g. "H1-H4 supported", DV net RMSE 14.8) must NOT be used. The cause was found
+  from an implausible DV-with-costs figure, not from the verdicts.
+- Pricer fix DONE and tested (36 tests pass): convergence-controlled quadrature
+  (n vs 2n nodes + truncation tail check on [U, 2U]); raises QuadratureError instead
+  of returning unconverged values (ceiling 131072 nodes, built once, cached in
+  ~/.cache/pfih); nodes via scipy.special.roots_legendre (numpy leggauss was O(n^3)).
+  Tolerances: price 1e-5, delta 1e-5, dV/dv 1e-6 (derived from effect on the primary
+  metric; loosened from 1e-8 AFTER seeing floating-point noise at an extreme state,
+  disclosed as D2 in docs/preregistration.md). Original failure reproduced exactly
+  (old 2048-node cap: price 3e-2, delta 1.1e-3, dV/dv 5e2 at k=159, v=0, S=118.04,
+  K=90, tau=T/160) and kept as a regression test with an analytical benchmark.
+  Truncation (cutoff 12 gave dV/dv error 2e-4 that n-refinement cannot see) is
+  controlled by the tail test; independent check with scipy quad_vec on 6 hard states.
+- Runner split per (cell, N) with failures logged; analysis merges files per cell.
+- Measured cost (single core, N=20, all strategies, final code): 102-147 s per task
+  (m=0.9/T=1m: 102 s; ATM/3m: 137 s; m=1.1/6m: 147 s, with 3 jobs + tests in parallel).
+  Projection for the full re-run: ~3135 hedging dates x ~5-7 s / 8 cores = 40-55 min.
+- RE-RUN (valid pricer) started 2026-12-29 14:56. Throughput is memory-bound: 8
+  processes are no faster than ~4 (my 40-55 min estimate was wrong; the full run is
+  ~80 min). Restarted with 4 workers at 15:10, ATM T=3m N=160 first (needed for H3).
+- N=40 (primary N) DONE for all 9 cells, no QuadratureError; max nodes per task
+  1024-8192, U widened at most x2. Verdicts (RMSE/premium, no costs; synthetic data;
+  descriptive): H1 SUPPORTED 9/9 (MV beats pure Heston delta); H2 SUPPORTED 7/9 (BS
+  delta beats Heston delta; pilot-derived, exploratory); H4a SUPPORTED 9/9 (delta-vega
+  beats MV); H4b SUPPORTED 7/9; H5 NOT SUPPORTED 2/9: the misspecified Heston delta
+  (rho=-0.3, xi=0.2) hedged BETTER than the true-parameter Heston delta in 7/9 cells
+  (pre-registered prediction failed; consistent with the pure delta not minimising
+  variance when rho<0). H3 SUPPORTED (ATM, T=3m, N=40->160, log-log slope of RMSE/
+  premium: BS -0.14, HESTON -0.11, MV -0.17, all > -0.25; for reference DV -0.47 and
+  MIS -0.14; pure 1/sqrt(N) would be -0.50). Delta-vega, which hedges the variance
+  risk, is the only strategy close to the 1/sqrt(N) rate, as incompleteness predicts.
+  All five pre-registered hypotheses are now evaluated (H1,H2,H3,H4a,H4b supported;
+  H5 not supported).
+- Caveat: the first (invalid) run's verdicts had been seen before the defect was
+  diagnosed; the valid run reproduces them almost exactly except DV with costs
+  (14.8 -> 0.13), so the defect mainly corrupted tails and DV-with-costs. Disclosed
+  in D1; the verdicts above are therefore not independent of the first run.
+- PENDING (descriptive/secondary): N=160 is 8/9 cells done (missing K/S0=1.1, T=6m,
+  still running). N=160 tasks took 22-140 min each (late dates, tau = T/160, need
+  thousands of nodes and ran under heavy machine load); my earlier "80 min total"
+  estimate was wrong because it assumed N=20-like cost per date. A second runner does
+  N=5,10,20 and robustness at N=20 first (2 workers); the first pool continues with N=80
+  (hardest remaining), then duplicates would start N=20/10/5: KILL the first pool once
+  N=80 is done or when the cheap runner has finished. Robustness at N=80 is the last item.
+  Resume with `python experiments/run_main.py --workers 4` (skips finished tasks).
+- docs/report.md: skeleton written with the real N=40 table and H1-H5 outcomes.
+- Uncommitted work: pricer fix, tests, runner, STATUS, pre-registration D1/D2.
+
+
 ## Next steps
-1. Approve Phase 4 (data and experiments): write and freeze the pre-registration
+1. Re-run the experiment (python experiments/run_main.py; then experiments/analyze_main.py). Original plan: write and freeze the pre-registration
    (H1-H3, primary metric, ranges, N grid, seeds) in docs/preregistration.md
    BEFORE running, then run experiments/ with config files and save results.
 
