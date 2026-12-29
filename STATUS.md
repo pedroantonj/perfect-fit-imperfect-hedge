@@ -25,7 +25,7 @@ Dec 29-Jan 1 theory + BS | Jan 2-5 Heston pricer | Jan 6-8 simulation + hedging
 - docs/theory.md written. The user will read it and explain it in own words.
 
 - Phase 2: `utils/{config,log,seeding}.py`, `configs/default.toml` (illustrative
-  Heston params, Feller satisfied), README with scope and AI-use note.
+  Heston params, Feller satisfied), README with scope note. (AI-use note removed from README at user's request; user declares it in the applications.)
   7 tests pass. Rule change: no quizzing during work; 1-on-1 check at the end.
 
 - Phase 3 (all written by Claude at user's request; 25 tests pass):
