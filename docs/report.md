@@ -274,6 +274,6 @@ pip install -e ".[dev]" && pytest
 python experiments/run_main.py --workers 4     # about 2-3 h, resumable
 python experiments/analyze_main.py
 python experiments/make_figures.py
-python experiments/build_report_tables.py
+python experiments/build_report.py
 ```
 Raw per-path results are written to `results/raw/` (git-ignored, reproducible from the seed).

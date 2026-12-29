@@ -21,6 +21,13 @@ def build(path="results/tables/summary.csv") -> dict:
     d = pd.read_csv(path)
     m = d[d.tag == "main"]
     out = {}
+    n40 = m[m.N == 40]
+    lines = ["| K/S0 | T (years) | Premium | " + " | ".join(S) + " |", "|---|---|---|" + "---|" * len(S)]
+    for (mo, ma), g in n40.groupby(["moneyness", "maturity"]):
+        g = g.set_index("strategy")
+        lines.append(f"| {mo} | {ma:.4f} | {g.premium.iloc[0]:.3f} | "
+                     + " | ".join(f"{g.loc[s, 'rmse_free']:.4f}" for s in S) + " |")
+    out["n40"] = "\n".join(lines) + "\n"
     a = m[(m.moneyness == 1.0) & np.isclose(m.maturity, 0.25)]
     out["grid_free"] = md(a.pivot(index="N", columns="strategy", values="rmse_free")[S])
     out["grid_net"] = md(a.pivot(index="N", columns="strategy", values="rmse_net")[S])

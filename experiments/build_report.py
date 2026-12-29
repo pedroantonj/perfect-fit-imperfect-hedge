@@ -1,0 +1,234 @@
+"""Regenerate docs/report.md from results/tables/summary.csv (run: python experiments/build_report.py)."""
+import sys
+sys.path.insert(0, "experiments")  # run from the repository root
+from build_report_tables import build
+T = build()
+n40 = T["n40"]
+doc = f'''# Perfect Fit, Imperfect Hedge: Model Misspecification and the Economics of Hedging Error
+
+> Status: complete draft. All numbers come from `results/` (valid re-run, seed 20270115)
+> and can be regenerated with the commands in section 12. Everything is on **synthetic**
+> Heston data: nothing here is evidence about the S&P 500 or any real market.
+> References were checked by web search (see section 11); Andersen's year/volume and some DOIs are not confirmed.
+
+## Abstract
+We study how well a seller of a European call hedges it when the true dynamics are
+Heston, comparing Black-Scholes delta, Heston delta, minimum-variance delta, delta-vega
+and a Heston delta with wrong parameters, over 9 moneyness-maturity cells, six
+rebalancing frequencies (5 to 160) and proportional costs. The primary metric (RMSE of
+the discounted hedging P&L over the premium, pre-registered) shows that: delta-vega
+cuts the error by 28% to 58% relative to the minimum-variance stock hedge (N = 40) and is the only
+strategy whose error falls close to the 1/sqrt(N) rate (log-log slope -0.45 to -0.49);
+stock-only hedges flatten (slopes -0.08 to -0.36), as expected in an incomplete market;
+the pure Heston delta is not the best stock-only hedge when rho = -0.7 (BS delta at the
+implied vol and a wrong-parameter Heston delta can beat it), while the minimum-variance
+delta always improves on it; and with 0.1% costs the error-minimising frequency is
+interior (N = 20 to 160 depending on the cell and strategy). Of five pre-registered hypotheses four
+were supported and one (misspecification hurts) was not. The first full run of the
+experiment was invalidated by a numerical defect in the pricer; this and later
+deviations are disclosed. No calibration to market data was performed.
+
+## 1. Introduction
+Research question: does a model that reproduces option prices necessarily hedge well?
+Here the question is studied in a laboratory where the true model is known, so hedging
+errors can be attributed. We do **not** calibrate any model to a surface, so the "perfect
+fit" half of the question is only addressed indirectly, through strategies that use
+correct, incorrect or partial information about the dynamics (section 6). Contribution:
+a pre-registered, reproducible comparison with a full test suite, including the
+numerical pitfalls of Fourier pricing in the hedging region near expiry.
+
+## 2. Literature
+The pricing models are Black and Scholes (1973) and Merton (1973) for the benchmark and
+Heston (1993) for stochastic volatility; the numerical inversion uses Gil-Pelaez (1951) with
+the branch-stable characteristic function of Albrecher et al. (2007), and paths are simulated
+with Euler full truncation (Andersen's scheme, listed in section 11, is the more accurate
+alternative and was not used). El Karoui, Jeanblanc and Shreve (1998) show that hedging
+with a wrong volatility leaves a P&L driven by gamma and the difference of variances, the
+mechanism behind our misspecification results. Bakshi, Cao and Chen (1997) compare the
+hedging performance of option models empirically and report that stochastic volatility alone
+gave the best hedging among the models they considered; Hull and White (2017) study the
+minimum-variance delta; ours is the Heston-specific form of the same idea. Gatheral (2006) is the general reference
+for the volatility surface. This section is a short orientation, not a full literature review.
+
+## 3. Framework
+Full derivations are in `docs/theory.md`. Summary:
+- Black-Scholes: price `C = S e^(-qT) N(d1) - K e^(-rT) N(d2)`. Hedged at N dates with the
+  true vol, the local error is `1/2 Gamma S^2 sigma^2 dt (Z^2 - 1)`, mean zero, so the
+  hedging-error standard deviation scales as `1/sqrt(N)`.
+- Heston: `dS = mu S dt + sqrt(v) S dW1`, `dv = kappa (theta - v) dt + xi sqrt(v) dW2`,
+  `corr(dW1, dW2) = rho`. Two risk sources and one traded asset: the market is
+  incomplete, so a stock-only hedge has irreducible residual risk.
+- Minimum-variance delta: `Delta_MV = dV/dS + (rho xi / S) dV/dv`. With rho = 0 it equals
+  the Heston delta exactly.
+- Delta-vega: add a second call (same strike, maturity 2T) and solve for stock and option
+  holdings that neutralise `dV/dS` and `dV/dv`.
+
+## 4. Data and methodology
+- **Data:** none from markets. Simulated paths (Euler, full truncation, 960 steps, 5000
+  paths with antithetic variates). Illustrative parameters (not calibrated): v0 = theta =
+  0.04, kappa = 2, xi = 0.3, rho = -0.7, r = 0.02, mu = 0.05.
+- **Design:** K/S0 in {{0.9, 1.0, 1.1}}, T in {{1, 3, 6}} months, N in {{5, 10, 20, 40, 80, 160}},
+  primary N = 40. The seller receives the true Heston price; the hedger observes the
+  variance state. BS uses the option's implied vol at t = 0, held fixed. MIS uses
+  rho = -0.3, xi = 0.2.
+- **Metric (pre-registered):** `RMSE(P&L)/premium`, discounted P&L, no costs. Secondary:
+  ES95, results net of 0.1% proportional costs, turnover.
+- **Pre-registration:** `docs/preregistration.md`, SHA-256 in `docs/preregistration.sha256`.
+  Deviations D1 (first run invalidated) and D2 (quadrature tolerances loosened after a
+  failure) are appended there.
+- **Numerics and validation:** Fourier inversion (Gil-Pelaez, "Little Trap" form) with
+  convergence-controlled Gauss-Legendre quadrature (n vs 2n nodes plus a truncation check;
+  errors raised, never returned). Tests: limit to Black-Scholes, put-call parity, finite
+  differences of price, Fourier vs Monte Carlo, adaptive quadrature (`scipy` `quad_vec`),
+  an analytic benchmark on the hardest state, and the 1/sqrt(N) law in a near-BS world.
+  36 tests. Figures use a palette checked by `experiments/validate_palette.py`.
+
+## 5. Calibration
+Not implemented. Calibrating Heston to a surface (price vs implied-vol objective,
+multi-start, parameter stability) was a planned extension and is future work.
+
+## 6. Hedging experiments
+
+### 6.1 Primary result (N = 40, no costs)
+RMSE of the discounted hedging P&L divided by the initial premium (lower is better).
+
+{n40}
+![Relative to BS delta](../results/figures/relative_to_bs.png)
+
+For K/S0 = 1.1 and T = 1 month the premium is 0.066 and the metric exceeds 2: the ratio
+is dominated by the tiny premium (a known weakness of the metric for far-OTM options).
+
+**Pre-registered hypotheses:**
+
+| H | Statement | Outcome |
+|---|---|---|
+| H1 | MV beats the pure Heston delta (N = 40) | Supported, 9/9 cells |
+| H2 | BS delta beats the Heston delta (pilot-derived, exploratory) | Supported, 7/9; reverses for (0.9, 1m) and (1.1, 1m) |
+| H3 | Stock-only strategies do not reach 1/sqrt(N) (ATM, T = 3m, N = 40 to 160) | Supported: slopes BS -0.14, HESTON -0.11, MV -0.17 (DV -0.47) |
+| H4 | DV beats MV; costs erode the advantage | Supported: 9/9 and 7/9 |
+| H5 | The wrong-parameter Heston delta is worse than the true one | **Not supported**: 2/9 (it was better in 7/9) |
+
+Paired bootstrap differences per cell are in `results/hypotheses.md`.
+
+### 6.2 Rebalancing frequency (ATM, T = 3 months)
+No costs:
+
+{T["grid_free"]}
+
+Net of 0.1% proportional costs:
+
+{T["grid_net"]}
+
+![RMSE vs N](../results/figures/rmse_vs_n.png)
+![Costs vs N](../results/figures/costs_vs_n.png)
+
+The error of stock-only hedges falls slowly with N (it is not 1/sqrt(N)); delta-vega
+falls close to it. Log-log slopes between N = 40 and N = 160, all cells (descriptive;
+H3 only pre-registered the ATM 3-month cell):
+
+{T["slopes"]}
+
+Stock-only slopes are flatter at longer maturities and strikes away from the money; at
+1 month they are steeper (down to -0.36), so the "plateau" of H3 is cell-dependent.
+
+### 6.3 Optimal frequency with costs (exploratory)
+N in the grid that minimises the cost-net RMSE/premium (0.1% costs). A value of 160 is
+the edge of the grid: the optimum there is 160 or higher.
+
+{T["best_n"]}
+
+![P&L distributions](../results/figures/pnl_histograms.png)
+
+## 7. Robustness (ATM, T = 3 months, no costs, descriptive)
+{T["robust"]}
+
+With rho = 0 the MV and Heston deltas coincide (ratio 1.000), as the formula implies;
+this checks the code but is not an empirical finding. The advantage of BS over Heston
+delta in H2 depends on rho: BS wins for rho = -0.7, it is roughly tied at -0.3 and loses
+at 0. (The xi = 0.45, N = 80 entry may be missing if that run had not finished when this
+table was generated; see `STATUS.md`.)
+
+## 8. Discussion
+These are interpretations of the results above, not additional tests.
+1. **The pure Heston delta is not the best stock-only hedge.** With rho < 0 the spot and
+   variance move together, so a hedge that treats variance as fixed misses part of the
+   delta of the option. The `rho xi / S dV/dv` correction (MV) removes this and always
+   helped; BS delta at the implied vol absorbs part of it implicitly (H1, H2).
+2. **A wrong-parameter Heston delta can beat the right one (H5 failed).** Plausibly
+   because shrinking rho and xi moves the delta towards the minimum-variance one, but
+   this explanation was not tested.
+3. **Incompleteness.** Hedging more often does not cure the residual variance risk of a
+   stock-only hedge; only a second instrument (delta-vega) does (H3, section 6.2).
+4. **Costs create an interior optimum**, between N = 20 and 160 for 0.1% costs. At N = 40
+   (ATM, T = 3m) DV pays less in total costs than the stock-only hedges (0.043 vs 0.059 of
+   the premium) because its stock position is smaller, even though it also trades a second
+   option; costs still erode its relative advantage slightly (H4b).
+5. "Perfect fit" is not tested: the model delta being correct does not make it the best
+   hedge ratio, but we cannot say here whether a model that fits market prices hedges worse.
+
+## 9. Limitations
+- Synthetic data, one main parameter set (plus three robustness sets), no calibration,
+  no market data.
+- The hedger observes the variance exactly; real variance is latent.
+- Premium is the true price for all strategies; BS uses a fixed vol; the delta-vega
+  option is closed at its true-model value.
+- Euler full truncation has discretisation bias; step-size convergence was not studied.
+- The primary metric is unstable for far-OTM short options (K/S0 = 1.1, T = 1 month).
+- Quadrature tolerances were loosened after a failure (D2). The first, invalid run was
+  seen before it was diagnosed (D1): the confirmatory verdicts are not independent of it.
+- No multiplicity correction; decision rules are cell counts and descriptive.
+- Optimal-frequency results at the grid edge (N = 160) are censored.
+
+## 10. Conclusions
+Within this synthetic Heston world with rho = -0.7: (i) knowing the model is not enough to
+hedge best with the stock alone: the variance-aware correction matters; (ii) a second
+instrument is worth more than any increase in rebalancing frequency; (iii) transaction
+costs make an intermediate frequency optimal. Whether these patterns survive calibration
+to real surfaces, latent variance or jumps is open.
+
+## 11. References
+Bibliographic details checked by web search on 2026-12-29. A DOI is given only where a
+source listed it; "not located" means none appeared in the results, not that none exists.
+
+- Albrecher, H., Mayer, P., Schoutens, W. and Tistaert, J. (2007). The little Heston trap.
+  *Wilmott Magazine*, 2007(1), 83-92. No DOI located;
+  [working copy](https://www.ma.imperial.ac.uk/~ajacquie/IC_Num_Methods/IC_Num_Methods_Docs/Literature/HestonTrap.pdf).
+- Andersen, L. Simple and efficient simulation of the Heston stochastic volatility model.
+  *Journal of Computational Finance*. Year and volume NOT confirmed; no DOI located;
+  [Risk.net record](https://www.risk.net/journal-of-computational-finance/2160370/simple-and-efficient-simulation-of-the-heston-stochastic-volatility-model).
+  (An earlier working paper circulated as "Efficient simulation of the Heston stochastic volatility model", 2006.)
+- Bakshi, G., Cao, C. and Chen, Z. (1997). Empirical performance of alternative option pricing
+  models. *Journal of Finance*, 52(5), 2003-2049. DOI 10.1111/j.1540-6261.1997.tb02749.x
+  (as listed by one bibliographic database; not resolved here);
+  [EconPapers](https://econpapers.repec.org/RePEc:bla:jfinan:v:52:y:1997:i:5:p:2003-49).
+- Black, F. and Scholes, M. (1973). The pricing of options and corporate liabilities.
+  *Journal of Political Economy*, 81(3), 637-654. [doi:10.1086/260062](https://doi.org/10.1086/260062).
+- El Karoui, N., Jeanblanc, M. and Shreve, S. E. (1998). Robustness of the Black and Scholes
+  formula. *Mathematical Finance*, 8(2), 93-126.
+  [doi:10.1111/1467-9965.00047](https://doi.org/10.1111/1467-9965.00047).
+- Gatheral, J. (2006). *The Volatility Surface: A Practitioner's Guide*. Wiley.
+  ISBN 978-0-471-79251-2.
+- Gil-Pelaez, J. (1951). Note on the inversion theorem. *Biometrika*, 38(3-4), 481-482.
+  [doi:10.1093/biomet/38.3-4.481](https://doi.org/10.1093/biomet/38.3-4.481).
+- Heston, S. L. (1993). A closed-form solution for options with stochastic volatility with
+  applications to bond and currency options. *Review of Financial Studies*, 6(2), 327-343.
+  [doi:10.1093/rfs/6.2.327](https://doi.org/10.1093/rfs/6.2.327).
+- Hull, J. and White, A. (2017). Optimal delta hedging for options. *Journal of Banking &
+  Finance*, 82, 180-190. No DOI located;
+  [EconPapers](https://econpapers.repec.org/RePEc:eee:jbfina:v:82:y:2017:i:c:p:180-190).
+- Merton, R. C. (1973). Theory of rational option pricing. *Bell Journal of Economics and
+  Management Science*, 4(1), 141-183. No DOI located;
+  [JSTOR](https://www.jstor.org/stable/3003143).
+
+## 12. Reproducibility
+```
+pip install -e ".[dev]" && pytest
+python experiments/run_main.py --workers 4     # about 2-3 h, resumable
+python experiments/analyze_main.py
+python experiments/make_figures.py
+python experiments/build_report.py
+```
+Raw per-path results are written to `results/raw/` (git-ignored, reproducible from the seed).
+'''
+open("docs/report.md", "w").write(doc)
+print(len(doc.splitlines()), "lines")
