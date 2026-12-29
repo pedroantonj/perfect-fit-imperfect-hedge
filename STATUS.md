@@ -1,7 +1,7 @@
 # Status
 
 ## Phase
-4 - Data and experiments: IN PROGRESS. Pricer being fixed; experiment must be re-run.
+5/6 - Experiments done (59/60 tasks), report drafted in docs/report.md. Pending: last robustness task, reference verification, final review.
 
 ## Decisions
 - One flagship project: model misspecification and hedging error on SPX options.
@@ -90,16 +90,23 @@ Dec 29-Jan 1 theory + BS | Jan 2-5 Heston pricer | Jan 6-8 simulation + hedging
   diagnosed; the valid run reproduces them almost exactly except DV with costs
   (14.8 -> 0.13), so the defect mainly corrupted tails and DV-with-costs. Disclosed
   in D1; the verdicts above are therefore not independent of the first run.
-- PENDING (descriptive/secondary): N=160 is 8/9 cells done (missing K/S0=1.1, T=6m,
-  still running). N=160 tasks took 22-140 min each (late dates, tau = T/160, need
-  thousands of nodes and ran under heavy machine load); my earlier "80 min total"
-  estimate was wrong because it assumed N=20-like cost per date. A second runner does
-  N=5,10,20 and robustness at N=20 first (2 workers); the first pool continues with N=80
-  (hardest remaining), then duplicates would start N=20/10/5: KILL the first pool once
-  N=80 is done or when the cheap runner has finished. Robustness at N=80 is the last item.
-  Resume with `python experiments/run_main.py --workers 4` (skips finished tasks).
-- docs/report.md: skeleton written with the real N=40 table and H1-H5 outcomes.
-- Uncommitted work: pricer fix, tests, runner, STATUS, pre-registration D1/D2.
+- ALL N (5..160) done for the 9 cells; robustness at N=20 done for 3 sets, at N=80 for
+  rho=0 and rho=-0.3. ONLY MISSING: robustness xi=0.45, N=80 (I killed it by mistake; relaunched
+  alone at 18:28, `python experiments/run_main.py --workers 1`). After it finishes run
+  analyze_main.py, make_figures.py, then PYTHONPATH=src python /tmp/build_report.py equivalent
+  (report tables come from experiments/build_report_tables.py) and commit.
+- Extra findings (exploratory, in the report): stock-only log-log slopes N=40->160 are
+  -0.08..-0.36 depending on cell (flatter for long maturities), DV -0.45..-0.49; with 0.1% costs
+  the best N is interior (20-160; 160 is the grid edge); the Heston-vs-BS ordering in H2 depends
+  on rho (BS/HESTON = 0.91, 1.02, 1.04 for rho = -0.7, -0.3, 0 at N=20); with rho=0, MV == HESTON
+  exactly (identity, not a finding).
+- Figures: results/figures/*.png (experiments/make_figures.py). Palette checked with
+  experiments/validate_palette.py (Python port of the skill's JS validator; the 4-colour dot plot
+  failed the normal-vision floor, so it was replaced by small multiples).
+- TODO: verify the 10 references (web search, DOI/link) and write the literature review;
+  decide whether to keep section 5 (calibration) as 'not implemented'; final read as a skeptical
+  professor; README update; 1-on-1 session with the user after publication.
+- Committed as P (noreply email): code, tests, pre-registration D1/D2. Report and figures: commit below.
 
 
 ## Next steps
