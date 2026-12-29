@@ -84,6 +84,10 @@ class DeltaVega:
     rate: float
     div_yield: float
     params: hs.HestonParams
+    # market valuation of the second option (defaults to the hedger's own model); used when
+    # the true world differs from the model the hedger believes in (calibration experiment)
+    value_params: hs.HestonParams | None = None
+    value_jumps: hs.JumpParams | None = None
 
     def decide(self, spot, v, tau):
         p, t2 = self.params, tau + self.extra_maturity
@@ -96,7 +100,25 @@ class DeltaVega:
 
     def option2_price(self, spot, v, tau_target):
         return hs.price(spot, self.strike2, tau_target + self.extra_maturity,
-                        self.rate, self.div_yield, v, self.params)
+                        self.rate, self.div_yield, v, self.value_params or self.params,
+                        jumps=self.value_jumps)
+
+
+@dataclass
+class BatesDelta:
+    """Delta of the true Bates (Heston + jumps) model: an oracle that knows the jump process."""
+    strike: float
+    rate: float
+    div_yield: float
+    params: hs.HestonParams
+    jumps: hs.JumpParams
+
+    def decide(self, spot, v, tau):
+        return hs.delta(spot, self.strike, tau, self.rate, self.div_yield, v, self.params,
+                        jumps=self.jumps), None
+
+    def option2_price(self, spot, v, tau_target):
+        return None
 
 
 @dataclass
@@ -104,6 +126,13 @@ class HedgeResult:
     pnl: np.ndarray        # discounted P&L of the seller, per path
     costs: np.ndarray      # discounted total transaction costs, per path
     turnover: np.ndarray   # sum of |trades| in stock units, per path
+    # present-value notionals traded, so any cost level can be applied afterwards:
+    # cost_pv(c_stock, c_option) = c_stock * (stock_notional_pv + closeout_stock_pv)
+    #                            + c_option * (option_notional_pv + closeout_option_pv)
+    stock_notional_pv: np.ndarray | None = None
+    option_notional_pv: np.ndarray | None = None
+    closeout_stock_pv: np.ndarray | None = None
+    closeout_option_pv: np.ndarray | None = None
 
 
 def hedge_pnl(spot_paths: np.ndarray, var_paths: np.ndarray, strike: float,
@@ -129,6 +158,7 @@ def hedge_pnl(spot_paths: np.ndarray, var_paths: np.ndarray, strike: float,
     opt2 = np.zeros(n_paths)
     cost_pv = np.zeros(n_paths)
     turnover = np.zeros(n_paths)
+    stock_not, opt_not = np.zeros(n_paths), np.zeros(n_paths)
     s_prev = spot_paths[:, 0]
 
     for i in range(n_rebalances):
@@ -142,10 +172,12 @@ def hedge_pnl(spot_paths: np.ndarray, var_paths: np.ndarray, strike: float,
         trade_cost = cost_rate * np.abs(trade_value)
         cash -= trade_value
         turnover += np.abs(new_stock - stock)
+        stock_not += np.abs(trade_value) * np.exp(-rate * i * dt_h)
         if new_opt2 is not None:
             px = strategy.option2_price(s, v, tau)
             o_trade = (new_opt2 - opt2) * px
             cash -= o_trade
+            opt_not += np.abs(o_trade) * np.exp(-rate * i * dt_h)
             trade_cost = trade_cost + cost_rate * np.abs(o_trade)
             opt2 = new_opt2
         cash -= trade_cost
@@ -156,7 +188,13 @@ def hedge_pnl(spot_paths: np.ndarray, var_paths: np.ndarray, strike: float,
     s_t, v_t = spot_paths[:, -1], var_paths[:, -1]
     cash = cash * grow + stock * s_prev * div_yield * dt_h
     value = cash + stock * s_t
+    close_opt = np.zeros(n_paths)
     if np.any(opt2 != 0.0):
-        value = value + opt2 * strategy.option2_price(s_t, v_t, 0.0)
+        opt_px = strategy.option2_price(s_t, v_t, 0.0)
+        value = value + opt2 * opt_px
+        close_opt = np.abs(opt2 * opt_px) * np.exp(-rate * maturity)
     pnl = np.exp(-rate * maturity) * (value - np.maximum(s_t - strike, 0.0))
-    return HedgeResult(pnl=pnl, costs=cost_pv, turnover=turnover)
+    return HedgeResult(pnl=pnl, costs=cost_pv, turnover=turnover, stock_notional_pv=stock_not,
+                       option_notional_pv=opt_not,
+                       closeout_stock_pv=np.abs(stock * s_t) * np.exp(-rate * maturity),
+                       closeout_option_pv=close_opt)

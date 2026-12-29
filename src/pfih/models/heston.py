@@ -29,6 +29,22 @@ class HestonParams:
         return 2.0 * self.kappa * self.theta >= self.xi**2
 
 
+@dataclass(frozen=True)
+class JumpParams:
+    """Merton log-normal jumps added to the price (Bates model): intensity `lam`, jump
+    log-size ~ N(`mean`, `std`^2). The drift is compensated so the discounted price stays a
+    martingale under the pricing measure."""
+
+    lam: float
+    mean: float
+    std: float
+
+    @property
+    def kappa(self) -> float:
+        """E[exp(J) - 1], the compensator per unit intensity."""
+        return float(np.exp(self.mean + 0.5 * self.std**2) - 1.0)
+
+
 CUTOFF = 12.0  # integration limit U = CUTOFF / sqrt(vbar * tau)
 MAX_NODES = 131072  # largest rule tried; failing to converge by then raises an error
 
@@ -137,7 +153,8 @@ def _digest(x) -> bytes:
     return hashlib.blake2b(np.ascontiguousarray(x, dtype=float).tobytes(), digest_size=16).digest()
 
 
-def _probabilities(spot, strike, tau, rate, div_yield, v, p: HestonParams, n: int | None = None):
+def _probabilities(spot, strike, tau, rate, div_yield, v, p: HestonParams, n: int | None = None,
+                   jumps: JumpParams | None = None):
     """Return P1, P2 and their v-derivatives.
 
     `n` given: fixed n-node rule (used for references and tests). `n=None`: every
@@ -147,11 +164,11 @@ def _probabilities(spot, strike, tau, rate, div_yield, v, p: HestonParams, n: in
     a state, e.g. Heston delta and minimum-variance delta, reuse one integral).
     """
     if n is not None:
-        return _probabilities_fixed(spot, strike, tau, rate, div_yield, v, p, n)
+        return _probabilities_fixed(spot, strike, tau, rate, div_yield, v, p, n, jumps=jumps)
     spot, v, tau = np.broadcast_arrays(
         np.asarray(spot, float), np.asarray(v, float), np.asarray(tau, float))
     key = (_digest(spot), _digest(v), _digest(tau), spot.shape, float(strike), rate,
-           div_yield, p, CUTOFF)
+           div_yield, p, CUTOFF, jumps)
     if key in _CACHE:
         _CACHE.move_to_end(key)
         return _CACHE[key]
@@ -175,9 +192,9 @@ def _probabilities(spot, strike, tau, rate, div_yield, v, p: HestonParams, n: in
                 STATS["node_evals"] += int(len(idx) * nn * 5)  # n + 2n + 2n nodes per element
                 STATS["max_nodes"] = max(STATS["max_nodes"], int(2 * nn))
                 STATS["max_umult"] = max(STATS["max_umult"], float(um.max()))
-                r1 = _probabilities_fixed(*args, int(nn), umult=um)        # [0, U], n nodes
-                r2 = _probabilities_fixed(*args, int(2 * nn), umult=um)    # [0, U], 2n nodes
-                tail = _probabilities_fixed(*args, int(2 * nn), 1.0, 2.0, umult=um)  # [U, 2U]
+                r1 = _probabilities_fixed(*args, int(nn), umult=um, jumps=jumps)        # [0, U], n nodes
+                r2 = _probabilities_fixed(*args, int(2 * nn), umult=um, jumps=jumps)    # [0, U], 2n nodes
+                tail = _probabilities_fixed(*args, int(2 * nn), 1.0, 2.0, umult=um, jumps=jumps)  # [U, 2U]
                 # integrals are linear: P(0, 2U) = P(0, U) + P(U, 2U), up to the constant 1/2
                 r3 = tuple(x + (y - (0.5 if i < 2 else 0.0))
                            for i, (x, y) in enumerate(zip(r2, tail)))
@@ -207,7 +224,7 @@ def _probabilities(spot, strike, tau, rate, div_yield, v, p: HestonParams, n: in
 
 
 def _probabilities_fixed(spot, strike, tau, rate, div_yield, v, p: HestonParams, n: int,
-                         lo: float = 0.0, hi: float = 1.0, umult=1.0):
+                         lo: float = 0.0, hi: float = 1.0, umult=1.0, jumps: JumpParams | None = None):
     """P1, P2 and derivatives with respect to v with `n` Gauss-Legendre nodes.
 
     Integrates over u in [lo, hi] * U * umult (default [0, U]). The additive
@@ -227,11 +244,21 @@ def _probabilities_fixed(spot, strike, tau, rate, div_yield, v, p: HestonParams,
 
     c2, d2 = _cd(u, tt, p)
     phi2 = np.exp(1j * u * m + c2 + d2 * vv)
+    if jumps is not None:
+        kj = jumps.kappa
+
+        def jump_cf(z):  # compensated jump factor; equals 1 at z = -i by construction
+            return np.exp(jumps.lam * tt * (np.exp(1j * z * jumps.mean - 0.5 * jumps.std**2 * z * z)
+                                            - 1.0 - 1j * z * kj))
+
+        phi2 = phi2 * jump_cf(u)
     integrand2 = phi2 / (1j * u)
 
     c1, d1 = _cd(u - 1j, tt, p)
     c0, d0 = _cd(-1j + 0.0 * u, tt, p)
     phi1 = np.exp(1j * u * m + c1 - c0 + (d1 - d0) * vv)
+    if jumps is not None:
+        phi1 = phi1 * jump_cf(u - 1j)
     integrand1 = phi1 / (1j * u)
 
     def integ(f):
@@ -245,9 +272,9 @@ def _probabilities_fixed(spot, strike, tau, rate, div_yield, v, p: HestonParams,
 
 
 def price(spot, strike, maturity, rate, div_yield, v, params: HestonParams,
-          is_call: bool = True, n: int | None = None):
+          is_call: bool = True, n: int | None = None, jumps: JumpParams | None = None):
     """Heston price of a European option. Vectorised over spot, v, maturity (> 0)."""
-    p1, p2, _, _ = _probabilities(spot, strike, maturity, rate, div_yield, v, params, n)
+    p1, p2, _, _ = _probabilities(spot, strike, maturity, rate, div_yield, v, params, n, jumps)
     disc_s = np.asarray(spot) * np.exp(-div_yield * np.asarray(maturity))
     disc_k = strike * np.exp(-rate * np.asarray(maturity))
     call = disc_s * p1 - disc_k * p2
@@ -255,17 +282,18 @@ def price(spot, strike, maturity, rate, div_yield, v, params: HestonParams,
 
 
 def delta(spot, strike, maturity, rate, div_yield, v, params: HestonParams,
-          is_call: bool = True, n: int | None = None):
+          is_call: bool = True, n: int | None = None, jumps: JumpParams | None = None):
     """Heston delta, dV/dS = exp(-q tau) P1 for a call."""
-    p1, _, _, _ = _probabilities(spot, strike, maturity, rate, div_yield, v, params, n)
+    p1, _, _, _ = _probabilities(spot, strike, maturity, rate, div_yield, v, params, n, jumps)
     d_call = np.exp(-div_yield * np.asarray(maturity)) * p1
     return d_call if is_call else d_call - np.exp(-div_yield * np.asarray(maturity))
 
 
 def delta_and_variance_sensitivity(spot, strike, maturity, rate, div_yield, v,
-                                   params: HestonParams, n: int | None = None):
+                                   params: HestonParams, n: int | None = None,
+                                   jumps: JumpParams | None = None):
     """Call delta and dV/dv from a single Fourier evaluation (cheaper than two calls)."""
-    p1, _, dp1, dp2 = _probabilities(spot, strike, maturity, rate, div_yield, v, params, n)
+    p1, _, dp1, dp2 = _probabilities(spot, strike, maturity, rate, div_yield, v, params, n, jumps)
     spot = np.asarray(spot, float)
     tau = np.asarray(maturity, float)
     d = np.exp(-div_yield * tau) * p1

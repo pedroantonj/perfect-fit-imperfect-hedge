@@ -53,3 +53,24 @@ def test_fourier_price_agrees_with_monte_carlo():
     exact = float(hs.price(100.0, 100.0, 0.5, R, Q, 0.04, P))
     # tolerance: 4 standard errors plus a small allowance for Euler bias
     assert abs(payoff.mean() - exact) < 4 * se + 0.03
+
+
+JUMPS = hs.JumpParams(lam=0.4, mean=-0.12, std=0.15)
+
+
+def test_zero_intensity_jumps_reproduce_heston():
+    zero = hs.JumpParams(lam=0.0, mean=-0.1, std=0.2)
+    a = hs.price(np.array([100.0]), 100.0, 0.5, R, Q, np.array([0.04]), P)
+    b = hs.price(np.array([100.0]), 100.0, 0.5, R, Q, np.array([0.04]), P, jumps=zero)
+    assert float(a[0]) == pytest.approx(float(b[0]), abs=1e-9)
+
+
+def test_bates_fourier_price_agrees_with_monte_carlo():
+    rng = np.random.default_rng(321)
+    s, _ = simulate(P, 100.0, R - Q, 0.5, 200, 200_000, rng, jumps=JUMPS)
+    payoff = np.exp(-R * 0.5) * np.maximum(s[:, -1] - 100.0, 0.0)
+    se = payoff.std(ddof=1) / np.sqrt(len(payoff))
+    exact = float(hs.price(np.array([100.0]), 100.0, 0.5, R, Q, np.array([0.04]), P, jumps=JUMPS)[0])
+    assert abs(payoff.mean() - exact) < 4 * se + 0.03
+    # martingale check: the compensated discounted price has the right mean
+    assert abs(np.exp(-(R - Q) * 0.5) * s[:, -1].mean() - 100.0) < 4 * s[:, -1].std() / np.sqrt(len(s))

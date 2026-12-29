@@ -13,3 +13,5 @@ results/*.stdout
 .DS_Store
 results/replication/raw/
 results/replication/*.stdout
+results/cost_stress/raw/
+results/calibration/raw/

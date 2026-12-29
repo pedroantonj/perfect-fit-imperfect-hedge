@@ -1,4 +1,4 @@
-"""Phase 4/5 analysis: tables and pre-registered hypothesis verdicts.
+"""Phase 4/5 analysis: tables and hypothesis verdicts (rules written before the runs).
 
 Reads results/raw/*.npz and writes results/tables/*.csv and results/hypotheses.md.
 Decision rules are exactly those of docs/preregistration.md.

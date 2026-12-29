@@ -2,10 +2,10 @@
 
 All results come from **simulated Heston data** with illustrative parameters. They say nothing about
 real markets. Full discussion and limitations: [`docs/report.md`](../docs/report.md). Hypotheses and
-decision rules were fixed in [`docs/preregistration.md`](../docs/preregistration.md) before the confirmatory
-runs; deviations (an invalidated first run, loosened quadrature tolerances, a smaller replication) are logged there.
+decision rules were written in [`docs/preregistration.md`](../docs/preregistration.md) before the confirmatory
+runs (self-reported, no external timestamp); deviations (an invalidated first run, loosened quadrature tolerances, a smaller replication) are logged there.
 
-## Verdicts on the pre-registered hypotheses (N = 40, 9 cells; metric: RMSE of hedging P&L / premium)
+## Verdicts on the hypotheses written before the confirmatory runs (N = 40, 9 cells; metric: RMSE of hedging P&L / premium)
 
 | H | Statement | Original run | Fresh-seed replication | Verdict |
 |---|---|---|---|---|
@@ -29,18 +29,29 @@ and [`replication/hypotheses.md`](replication/hypotheses.md).
 4. With 0.1% transaction costs the best rebalancing frequency is interior (N between 20 and 160; 160 is the edge
    of the grid, so there the optimum is 160 or higher).
 5. For far out-of-the-money options with a tiny premium the metric is dominated by the premium (K/S0 = 1.1, 1 month).
+6. **Calibration to a market with jumps** (`calibration/`): Heston calibrated to within 0.41 volatility points
+   (max 1.1) hedged worse than the BS delta in 8 of 9 cells, and the true Bates delta did too (8 of 9); the
+   minimum-variance correction and delta-vega on the calibrated model helped (delta-vega better than BS in 9 of 9).
+7. **Cost stress** (`cost_stress/`): delta-vega still beats the best stock-only hedge in 8/9, 7/9, 6/9 and 3/9 cells at
+   option costs of 0.1%, 1%, 2% and 5% (stock 0.1%, positions closed at maturity); break-even about 3% for the ATM
+   3-month call.
+8. **H5 diagnosis** (`h5_*.csv`): the wrong-parameter Heston delta is closer to the minimum-variance delta in 6 of 9
+   cells, and closeness coincides with hedging better in 8 of 9.
 
 ## Files
 | Path | What it is |
 |---|---|
 | `hypotheses.md` | Verdicts and paired differences per cell (original run) |
 | `tables/summary.csv` | Every strategy, cell and N: RMSE/premium, ES95, costs, turnover |
+| `calibration/` | Calibration experiment: fit (`fit.json`), hedging summary and paired differences |
+| `cost_stress/` | Cost stress test: net RMSE by cost scenario and break-even option costs |
+| `h5_initial_deltas.csv`, `h5_diagnosis.csv` | Diagnostic for H5 |
 | `replication/` | Fresh-seed replication at N = 40 (`configs/replication.toml`): verdicts and tables |
 | `figures/` | The four report figures |
 | `raw/` (not in git) | Per-path results, reproducible from the seed |
 
 ## Software tests
-36 tests pass (`pytest`): analytic limits, finite differences, Fourier vs Monte Carlo, quadrature accuracy
+39 tests pass (`pytest`): analytic limits, finite differences, Fourier vs Monte Carlo, quadrature accuracy
 on extreme states, the 1/sqrt(N) law, costs and metrics.
 
 ## Regenerate

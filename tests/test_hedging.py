@@ -75,3 +75,13 @@ def test_metrics_on_known_values():
     x = np.arange(1.0, 101.0)  # losses are the lowest P&L values
     assert metrics.expected_shortfall(-x, 0.95) == pytest.approx(98.0)
     assert metrics.rmse_over_premium(np.array([3.0, -4.0]), 5.0) == pytest.approx(np.sqrt(12.5) / 5)
+
+
+def test_notionals_reconstruct_costs_exactly():
+    s, v = _paths(HESTON, n_paths=400, steps=80)
+    prem = float(hs.price(S0, K, T, R, Q, HESTON.v0, HESTON))
+    strat = DeltaVega(K, K, T, R, Q, HESTON)
+    free = hedge_pnl(s, v, K, T, R, Q, prem, strat, 20, 0.0)
+    paid = hedge_pnl(s, v, K, T, R, Q, prem, strat, 20, 0.002)
+    assert np.allclose(paid.costs, 0.002 * (free.stock_notional_pv + free.option_notional_pv), atol=1e-10)
+    assert np.all(free.closeout_stock_pv >= 0) and np.all(free.closeout_option_pv >= 0)

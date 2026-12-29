@@ -7,7 +7,7 @@ from pfih.models.heston import HestonParams
 
 def simulate(params: HestonParams, spot: float, drift: float, maturity: float,
              n_steps: int, n_paths: int, rng: np.random.Generator,
-             antithetic: bool = True) -> tuple[np.ndarray, np.ndarray]:
+             antithetic: bool = True, jumps=None) -> tuple[np.ndarray, np.ndarray]:
     """Simulate (S, v) on a uniform grid of `n_steps` steps over [0, maturity].
 
     `drift` is the expected growth rate of the spot price (mu under P, r - q
@@ -39,6 +39,10 @@ def simulate(params: HestonParams, spot: float, drift: float, maturity: float,
         z2 = params.rho * z1 + rho_c * z_perp
         vp = np.maximum(v, 0.0)
         log_s += (drift - 0.5 * vp) * dt + np.sqrt(vp) * sq * z1
+        if jumps is not None:  # Bates: compensated Poisson log-normal jumps (one per step at most)
+            log_s -= jumps.lam * jumps.kappa * dt
+            hit = rng.random(n_paths) < jumps.lam * dt
+            log_s += hit * (jumps.mean + jumps.std * rng.standard_normal(n_paths))
         v = v + params.kappa * (params.theta - vp) * dt + params.xi * np.sqrt(vp) * sq * z2
         s[:, i + 1] = np.exp(log_s)
         v_out[:, i + 1] = np.maximum(v, 0.0)

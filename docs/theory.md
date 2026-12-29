@@ -286,6 +286,31 @@ Find parameters `p=(v_0,κ,θ,ξ,ρ)` minimising `Σ w_i (model_i(p) − market_
   zero-vol world has zero error; costs `c=0` reproduces costless results.
 - Reproducibility: fixed seeds, saved configs, versioned results.
 
+## 10b. Jumps (Bates model) and calibration
+
+**Bates model.** Heston dynamics plus compensated log-normal jumps in the price:
+`dS/S = (r - q - lambda*kappa_J) dt + sqrt(v) dW1 + (e^J - 1) dN`, with `N` a Poisson process of intensity `lambda`,
+`J ~ N(m, delta^2)` and `kappa_J = E[e^J - 1] = exp(m + delta^2/2) - 1`. The compensator keeps the discounted price a
+martingale. Because the jump part is independent of `v`, the characteristic function of `ln(S_T/K)` is the Heston one
+times
+```
+J(u) = exp( lambda * tau * ( exp(i u m - delta^2 u^2 / 2) - 1 - i u kappa_J ) ),
+```
+and the same Gil-Pelaez formulas apply with `phi(u)` replaced by `phi(u) J(u)` and `phi(u - i)/phi(-i)` by
+`phi(u - i) J(u - i) / phi(-i)`; `J(-i) = 1` by construction of the compensator, so the share measure needs no extra
+normalisation. `dV/dv` is unaffected by the jump factor.
+
+**Why plain Heston cannot fit it perfectly.** Heston has continuous paths: it mimics a jump smile (steep short-maturity
+skew) only with a very large vol-of-vol and fast mean reversion, so the calibrated parameters differ strongly from
+the diffusive part of the true model, even if the fitted implied volatilities are close.
+
+**Calibration objective.** Minimise `sum_i ((C_model_i - C_mkt_i) / vega_mkt_i)^2`, where `vega_mkt_i` is the
+Black-Scholes vega at the market implied volatility: to first order this is the implied-volatility error without
+inverting the model price at every optimiser step. Fit quality is then reported in implied-volatility points.
+
+**Delta hedging cannot remove jump risk.** A jump in the price over `dt` is not small, so the second-order Taylor
+argument of section 5 does not apply: even the true model's delta leaves a residual of order one per jump.
+
 ## 11. References
 See the checked list in `docs/report.md`, section 11 (bibliographic details verified by web
 search; Andersen's journal title is "Simple and efficient simulation of the Heston stochastic

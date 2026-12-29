@@ -1,50 +1,54 @@
 # Perfect Fit, Imperfect Hedge
 
-Model misspecification and the economics of hedging error.
+Does a model that fits option prices well also hedge well? A simulation study of delta hedging a European call.
 
-> Does a model that accurately reproduces observed option prices necessarily provide
-> reliable dynamic hedging performance?
+## Headline finding
+A plain Heston model calibrated to within **0.4 volatility points** of a surface generated with jumps still hedged
+**worse than the Black-Scholes delta in 8 of 9 cells**, and so did the true model's own delta. Fitting today's prices
+did not buy a better hedge; the variance-aware correction and, much more, a second option did (synthetic data, one
+jump specification; see [`docs/report.md`](docs/report.md), section 5).
 
-**Status:** experiments complete, report drafted (`docs/report.md`).
+![RMSE/premium of each hedge relative to the Black-Scholes delta, market with jumps](results/figures/calibration_hedge.png)
 
-## Scope (read this first)
-All experiments use **synthetic Heston data** with illustrative parameters, so the true model
-is known. Nothing here is evidence about the S&P 500 or any real market. Calibration to market
-surfaces and real data were planned extensions and are **not** implemented.
+## Also found
+- In a pure Heston world with rho = -0.7, the Heston delta is **not** the best stock-only hedge; adding the
+  minimum-variance correction always improved it. A Heston delta with *wrong* parameters even beat the right one
+  in 7 of 9 cells, and a diagnostic suggests why (it is closer to the minimum-variance delta).
+- Delta-vega (a second option) cuts the error by 28% to 58% and is the only strategy close to the 1/sqrt(N) rate,
+  **but** its advantage disappears when option trades cost roughly 1% to 3% (it wins in only 3 of 9 cells at 5%).
+- With 0.1% costs the best rebalancing frequency is interior (N between 20 and 160).
 
-## What is in the repository
-- `src/pfih/models`: Black-Scholes (price, Greeks, implied vol), Heston (Fourier pricer with
-  convergence-controlled quadrature, delta, dV/dv) and a Heston path simulator.
-- `src/pfih/hedging`: discrete hedging loop with BS delta, Heston delta, minimum-variance
-  delta, delta-vega and proportional costs. `src/pfih/evaluation`: metrics.
-- `experiments/`: runner, analysis, figures, report tables, palette validator.
-- `docs/theory.md` (derivations), `docs/preregistration.md` (hypotheses frozen before the
-  confirmatory runs, with a log of deviations), `docs/report.md` (results).
-- `notebooks/`: three executed notebooks with the mathematics and the numerical validation
-  (Black-Scholes and the 1/sqrt(N) hedging error; Heston Fourier pricing and quadrature;
-  the hedging experiment and its results). To rerun them:
-  `pip install -e ".[notebooks]" && python -m ipykernel install --user --name pfih`.
-- `tests/`: 36 tests (analytic limits, finite differences, Fourier vs Monte Carlo,
-  quadrature accuracy on extreme states, the 1/sqrt(N) law, costs).
+Details, tables and every limitation: [`results/README.md`](results/README.md) and [`docs/report.md`](docs/report.md).
 
-## Main results (N = 40, 9 cells, pre-registered metric RMSE(P&L)/premium)
-Minimum-variance delta beat the pure Heston delta in 9/9 cells; delta-vega beat
-minimum-variance in 9/9 and is the only strategy near the 1/sqrt(N) error rate; stock-only
-hedges flatten as N grows; a Heston delta with wrong parameters did *not* hedge worse (H5
-failed); with 0.1% costs the best frequency is interior. See `results/README.md` for the verdicts and findings, and `docs/report.md` for the full report.
-A first full run was invalidated by a numerical defect in the pricer and repeated; this is
-documented as deviation D1 in the pre-registration.
+## Scope
+All data are **simulated**, with illustrative parameters; nothing here is evidence about real markets. Results rest on
+one main parameter set, a single jump specification and one simulation seed per cell (plus a fresh-seed replication at
+N = 40). The hedger is assumed to observe the variance state. Hypotheses and decision rules were written before the
+confirmatory runs (self-reported, no external timestamp); deviations, including an invalidated first run, are logged in
+[`docs/preregistration.md`](docs/preregistration.md).
+
+## Repository
+- `src/pfih/models`: Black-Scholes, Heston and Bates (jumps) pricing by Fourier inversion with convergence-controlled
+  quadrature, and a path simulator. `src/pfih/hedging`, `src/pfih/evaluation`: hedging loop and metrics.
+- `experiments/`: runners, analysis, calibration, cost stress, figures, report generator.
+- `notebooks/`: three executed notebooks with the mathematics and numerical validation.
+- `docs/`: `theory.md` (derivations), `report.md` (full write-up), `preregistration.md` (hypotheses and deviations).
+- `tests/`: 39 tests (analytic limits, finite differences, Fourier vs Monte Carlo with and without jumps, quadrature
+  accuracy on extreme states, the 1/sqrt(N) law, cost accounting).
 
 ## Setup
 ```
 pip install -e ".[dev]"
 pytest
-python experiments/run_main.py --workers 4   # resumable; hours of CPU
+python experiments/run_main.py --workers 4        # hours of CPU, resumable
 python experiments/analyze_main.py
-python experiments/make_figures.py
+python experiments/run_cost_stress.py run && python experiments/run_cost_stress.py analyze
+python experiments/run_calibration.py fit && python experiments/run_calibration.py hedge && python experiments/run_calibration.py analyze
+python experiments/make_figures.py && python experiments/make_extra_figures.py
+python experiments/build_report.py
 ```
-Configuration lives in `configs/*.toml`. Raw results (`results/raw/`) are git-ignored and
-reproducible from the seed.
+Notebooks: `pip install -e ".[notebooks]" && python -m ipykernel install --user --name pfih`.
+Raw per-path results are git-ignored and reproducible from the seeds in `configs/`.
 
 ## License
 MIT, see `LICENSE`.

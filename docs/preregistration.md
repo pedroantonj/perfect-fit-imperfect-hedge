@@ -126,3 +126,11 @@ No result of the valid run was affected.
 (invalidated) run, N = 40 was repeated with seed 20270116 and 3000 paths per cell (instead of 5000) because
 of a time budget. Design, strategies, metric and decision rules unchanged; configuration in
 `configs/replication.toml`. H3 (needs N = 160) was not replicated.
+
+**D5 - 2026-12-29, how much evidential weight this document has.** Everything in this repository was written
+and committed by the author on the same day, so the SHA-256 and the commit order are not independent evidence
+that the hypotheses preceded the data. Also, before the repository was published its git history was rewritten
+(non-research files and personal notes were removed; commit dates, authors and messages were kept), so the
+commit history cannot corroborate ordering either. Read this file as hypotheses and decision rules *written
+before the confirmatory runs, self-reported*, not as a registered pre-registration.
+
