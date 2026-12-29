@@ -45,3 +45,6 @@ python experiments/make_figures.py
 ```
 Configuration lives in `configs/*.toml`. Raw results (`results/raw/`) are git-ignored and
 reproducible from the seed.
+
+## License
+MIT, see `LICENSE`.
