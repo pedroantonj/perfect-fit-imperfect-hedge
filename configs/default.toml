@@ -1,0 +1,27 @@
+# ILLUSTRATIVE synthetic parameters. NOT calibrated to any market data.
+[market]
+spot = 100.0
+rate = 0.02
+div_yield = 0.0
+drift = 0.05   # real-world price drift mu (measure P)
+
+[heston]
+v0 = 0.04      # initial variance (vol 20%)
+kappa = 2.0
+theta = 0.04
+xi = 0.3       # Feller holds: 2*kappa*theta = 0.16 >= xi^2 = 0.09
+rho = -0.7
+
+[option]
+moneyness = [0.9, 1.0, 1.1]   # pre-registered range K/S0
+maturities = [0.0833, 0.25, 0.5]
+
+[hedging]
+rebalances = [5, 10, 20, 40, 80, 160]   # halving/doubling shows the 1/sqrt(N) slope
+n_sim_steps = 960                       # divisible by every N above
+cost_rate = 0.0
+secondary_cost_rate = 0.001
+
+[run]
+seed = 20270115
+n_paths = 5000

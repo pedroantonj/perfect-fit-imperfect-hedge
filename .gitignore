@@ -1,0 +1,9 @@
+data/*
+!data/.gitkeep
+__pycache__/
+*.egg-info/
+.venv/
+.env
+.pytest_cache/
+.ipynb_checkpoints/
+results/raw/
