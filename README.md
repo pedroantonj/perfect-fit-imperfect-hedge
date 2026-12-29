@@ -31,7 +31,8 @@ confirmatory runs (self-reported, no external timestamp); deviations, including 
 - `src/pfih/models`: Black-Scholes, Heston and Bates (jumps) pricing by Fourier inversion with convergence-controlled
   quadrature, and a path simulator. `src/pfih/hedging`, `src/pfih/evaluation`: hedging loop and metrics.
 - `experiments/`: runners, analysis, calibration, cost stress, figures, report generator.
-- `notebooks/`: three executed notebooks with the mathematics and numerical validation.
+- `notebooks/`: six executed notebooks with the mathematics, numerical validation and the calibration,
+  cost-stress and H5-diagnosis experiments.
 - `docs/`: `theory.md` (derivations), `report.md` (full write-up), `preregistration.md` (hypotheses and deviations).
 - `tests/`: 39 tests (analytic limits, finite differences, Fourier vs Monte Carlo with and without jumps, quadrature
   accuracy on extreme states, the 1/sqrt(N) law, cost accounting).
@@ -49,6 +50,9 @@ python experiments/build_report.py
 ```
 Notebooks: `pip install -e ".[notebooks]" && python -m ipykernel install --user --name pfih`.
 Raw per-path results are git-ignored and reproducible from the seeds in `configs/`.
+
+## Author
+pedroanton ([GitHub profile](https://github.com/pedroantonj)).
 
 ## License
 MIT, see `LICENSE`.

@@ -8,6 +8,8 @@ EX = extras()
 n40 = T["n40"]
 doc = f'''# Perfect Fit, Imperfect Hedge: Model Misspecification and the Economics of Hedging Error
 
+Author: pedroanton
+
 > Status: complete draft. All numbers come from `results/` (valid re-run, seed 20270115)
 > and can be regenerated with the commands in section 12. Everything is on **synthetic**
 > Heston data: nothing here is evidence about the S&P 500 or any real market.
