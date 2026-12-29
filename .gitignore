@@ -11,3 +11,5 @@ results/invalid_run1/raw/
 results/*.log
 results/*.stdout
 .DS_Store
+results/replication/raw/
+results/replication/*.stdout

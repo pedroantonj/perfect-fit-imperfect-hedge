@@ -20,6 +20,10 @@ surfaces and real data were planned extensions and are **not** implemented.
 - `experiments/`: runner, analysis, figures, report tables, palette validator.
 - `docs/theory.md` (derivations), `docs/preregistration.md` (hypotheses frozen before the
   confirmatory runs, with a log of deviations), `docs/report.md` (results).
+- `notebooks/`: three executed notebooks with the mathematics and the numerical validation
+  (Black-Scholes and the 1/sqrt(N) hedging error; Heston Fourier pricing and quadrature;
+  the hedging experiment and its results). To rerun them:
+  `pip install -e ".[notebooks]" && python -m ipykernel install --user --name pfih`.
 - `tests/`: 36 tests (analytic limits, finite differences, Fourier vs Monte Carlo,
   quadrature accuracy on extreme states, the 1/sqrt(N) law, costs).
 

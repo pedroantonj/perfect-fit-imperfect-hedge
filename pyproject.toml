@@ -10,6 +10,7 @@ dependencies = ["numpy", "scipy", "pandas", "matplotlib"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+notebooks = ["jupyter", "nbconvert", "ipykernel"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
