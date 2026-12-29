@@ -52,7 +52,7 @@ Dec 29-Jan 1 theory + BS | Jan 2-5 Heston pricer | Jan 6-8 simulation + hedging
 - !! FIRST EXPERIMENT RUN IS INVALID (2026-12-29). The Heston Fourier pricer used a
   fixed 64-node rule that fails on states far from the strike with short
   maturity (delta errors up to 0.2, dV/dv errors in the hundreds). Results moved
-  to results/invalid_run1/ (with README). The hypothesis verdicts produced from it
+  to docs/D1_invalid_first_run.md (with README). The hypothesis verdicts produced from it
   (e.g. "H1-H4 supported", DV net RMSE 14.8) must NOT be used. The cause was found
   from an implausible DV-with-costs figure, not from the verdicts.
 - Pricer fix DONE and tested (36 tests pass): convergence-controlled quadrature
@@ -102,8 +102,9 @@ Dec 29-Jan 1 theory + BS | Jan 2-5 Heston pricer | Jan 6-8 simulation + hedging
 - References verified by web search on 2026-12-29 (DOIs/links in docs/report.md section 11). Andersen's
   title was wrong in my first list (journal title is 'Simple and efficient simulation...'); his year/volume
   and some DOIs (Merton, Albrecher, Hull-White) were not located: do not add them without checking.
-- TODO: final read as a skeptical professor; decide whether to drop section 5 (calibration, not
-  implemented); publish; 1-on-1 session with the user.
+- DONE 2026-12-29: skeptical re-read (fixed: false conclusion (ii), H5 wording, MC uncertainty, stale
+  note, independence framing); calibration section now 'scope and future work'; invalid run removed (D3).
+- TODO: optional fresh-seed replication of N=40 to make the verdicts independent; publish; 1-on-1.
 - Committed as P (noreply email): code, tests, pre-registration D1/D2. Report and figures: commit below.
 
 

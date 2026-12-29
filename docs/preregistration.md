@@ -115,3 +115,10 @@ choice was made after observing the failure, not before; it does not touch any
 hypothesis, metric or decision rule. Additional safeguards: errors are raised, the
 runner logs failed tasks, and every accepted evaluation passed both the n-vs-2n
 and the tail test.
+
+**D3 - 2026-12-29, invalid first-run results removed from the published tree.**
+The tables and hypothesis verdicts of the invalidated first run (D1) were deleted from the
+working tree to avoid their being cited by mistake; a note remains in
+`docs/D1_invalid_first_run.md`. They stay in git history and in local git-ignored storage.
+No result of the valid run was affected.
+
