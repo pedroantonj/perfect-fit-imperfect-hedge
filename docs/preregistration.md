@@ -122,3 +122,7 @@ working tree to avoid their being cited by mistake; a note remains in
 `docs/D1_invalid_first_run.md`. They stay in git history and in local git-ignored storage.
 No result of the valid run was affected.
 
+**D4 - 2026-12-29, fresh-seed replication of N = 40.** To make the verdicts independent of the first
+(invalidated) run, N = 40 was repeated with seed 20270116 and 3000 paths per cell (instead of 5000) because
+of a time budget. Design, strategies, metric and decision rules unchanged; configuration in
+`configs/replication.toml`. H3 (needs N = 160) was not replicated.

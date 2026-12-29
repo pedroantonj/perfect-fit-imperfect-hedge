@@ -13,7 +13,7 @@ import pandas as pd
 from pfih.evaluation.metrics import expected_shortfall
 from pfih.utils.seeding import make_rng
 
-RAW, OUT = Path("results/raw"), Path("results/tables")
+RAW, OUT, HYP = Path("results/raw"), Path("results/tables"), Path("results/hypotheses.md")
 STRATS = ["BS", "HESTON", "MV", "DV", "MIS"]
 N_BOOT, N_PRIMARY, N_SECOND = 1000, 40, 160
 
@@ -121,12 +121,19 @@ def report(res, detail, h3):
           "| H | m | T | comparison | diff | CI low | CI high | holds |", "|---|---|---|---|---|---|---|---|"]
     for h, m, t, c, dff, lo, hi, ok in detail:
         L.append(f"| {h} | {m} | {t} | {c} | {dff:.4f} | {lo:.4f} | {hi:.4f} | {ok} |")
-    Path("results/hypotheses.md").write_text("\n".join(L) + "\n")
+    HYP.write_text("\n".join(L) + "\n")
 
 
 if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--raw", default="results/raw")
+    ap.add_argument("--out", default="results/tables")
+    ap.add_argument("--hyp", default="results/hypotheses.md")
+    a = ap.parse_args()
+    RAW, OUT, HYP = Path(a.raw), Path(a.out), Path(a.hyp)
     df = tables()
     report(*hypotheses())
     print(df[(df.tag == "main") & (df.N == N_PRIMARY) & (df.moneyness == 1.0)]
           .round(4).to_string(index=False))
-    print(Path("results/hypotheses.md").read_text().split("\n\n")[0])
+    print(HYP.read_text().split("\n\n")[0])

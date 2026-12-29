@@ -25,9 +25,8 @@ implied vol and a wrong-parameter Heston delta can beat it), while the minimum-v
 delta always improves on it; and with 0.1% costs the error-minimising frequency is
 interior (N = 20 to 160 depending on the cell and strategy). Of five pre-registered hypotheses four
 were supported (one of them derived from a pilot run) and one (misspecification hurts) was
-not. The first full run of the experiment was invalidated by a numerical defect in the
-pricer and repeated with the same design and seed; the verdicts are therefore a
-recomputation, not an independent confirmation. This and later deviations are disclosed. No calibration to market data was performed.
+not. The N = 40 verdicts were re-checked on new paths (section 6.4: all confirmed).
+Deviations from the pre-registration are disclosed in sections 4 and 9. No calibration to market data was performed.
 
 ## 1. Introduction
 Research question: does a model that reproduces option prices necessarily hedge well?
@@ -117,8 +116,7 @@ Paired bootstrap differences per cell are in `results/hypotheses.md`.
 
 Status of these verdicts: H1, H3, H4 and H5 were fixed before the confirmatory runs; H2 was derived
 from a pilot and is exploratory. The experiment was run twice with the same design and seed (the
-first run had a defective pricer), so the verdicts are not an independent confirmation: a fresh-seed
-replication would be one. Uncertainty: the bootstrap relative standard error of each RMSE/premium is
+first run had a defective pricer), so a fresh-seed replication is reported in 6.4. Uncertainty: the bootstrap relative standard error of each RMSE/premium is
 1.2% to 3.7% (5000 paths), so unpaired differences of a few percent should not be read; the
 hypothesis tests above use paired differences on common paths, which are much tighter.
 
@@ -150,6 +148,21 @@ the edge of the grid: the optimum there is 160 or higher.
 {T["best_n"]}
 
 ![P&L distributions](../results/figures/pnl_histograms.png)
+
+### 6.4 Replication with a fresh seed (N = 40)
+The N = 40 experiment was repeated on new paths: seed 20270116 (original 20270115), 3000 paths per
+cell instead of 5000 (a time budget, deviation D4 in the pre-registration), everything else and the
+decision rules unchanged. H3 needs N = 160 and was not replicated.
+
+| H | Original (cells holding) | Replication | Required | Replication verdict | vs original |
+|---|---|---|---|---|---|
+| H1 | 9/9 | 9/9 | 8/9 | supported | same verdict |
+| H2 | 7/9 | 7/9 | 6/9 | supported | same verdict |
+| H4a | 9/9 | 9/9 | 8/9 | supported | same verdict |
+| H4b | 7/9 | 8/9 | 6/9 | supported | same verdict |
+| H5 | 2/9 | 2/9 | 8/9 | not supported | same verdict |
+
+All five verdicts that can be checked at N = 40 are unchanged. Per-cell paired differences are in `results/replication/hypotheses.md`.
 
 ## 7. Robustness (ATM, T = 3 months, no costs, descriptive)
 {T["robust"]}
@@ -187,7 +200,7 @@ These are interpretations of the results above, not additional tests.
 - Euler full truncation has discretisation bias; step-size convergence was not studied.
 - The primary metric is unstable for far-OTM short options (K/S0 = 1.1, T = 1 month).
 - Quadrature tolerances were loosened after a failure (D2). The first, invalid run was
-  seen before it was diagnosed (D1): the confirmatory verdicts are not independent of it.
+  seen before it was diagnosed (D1); the fresh-seed replication (6.4) is the independent check.
 - No multiplicity correction; decision rules are cell counts and descriptive.
 - Optimal-frequency results at the grid edge (N = 160) are censored.
 - One simulation seed per cell (5000 paths, antithetic): seed-to-seed variability was not
