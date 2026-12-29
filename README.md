@@ -31,7 +31,7 @@ surfaces and real data were planned extensions and are **not** implemented.
 Minimum-variance delta beat the pure Heston delta in 9/9 cells; delta-vega beat
 minimum-variance in 9/9 and is the only strategy near the 1/sqrt(N) error rate; stock-only
 hedges flatten as N grows; a Heston delta with wrong parameters did *not* hedge worse (H5
-failed); with 0.1% costs the best frequency is interior. See `docs/report.md`.
+failed); with 0.1% costs the best frequency is interior. See `results/README.md` for the verdicts and findings, and `docs/report.md` for the full report.
 A first full run was invalidated by a numerical defect in the pricer and repeated; this is
 documented as deviation D1 in the pre-registration.
 
