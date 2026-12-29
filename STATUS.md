@@ -1,7 +1,7 @@
 # Status
 
 ## Phase
-5/6 - Experiments done (59/60 tasks), report drafted in docs/report.md. Pending: last robustness task, reference verification, final review.
+6 - Publication: all 60 tasks done, report drafted with verified references, figures made. Pending: final skeptical read, 1-on-1 with the user, publish.
 
 ## Decisions
 - One flagship project: model misspecification and hedging error on SPX options.
@@ -90,11 +90,7 @@ Dec 29-Jan 1 theory + BS | Jan 2-5 Heston pricer | Jan 6-8 simulation + hedging
   diagnosed; the valid run reproduces them almost exactly except DV with costs
   (14.8 -> 0.13), so the defect mainly corrupted tails and DV-with-costs. Disclosed
   in D1; the verdicts above are therefore not independent of the first run.
-- ALL N (5..160) done for the 9 cells; robustness at N=20 done for 3 sets, at N=80 for
-  rho=0 and rho=-0.3. ONLY MISSING: robustness xi=0.45, N=80 (I killed it by mistake; relaunched
-  alone at 18:28, `python experiments/run_main.py --workers 1`). After it finishes run
-  analyze_main.py, make_figures.py, then PYTHONPATH=src python /tmp/build_report.py equivalent
-  (report tables come from experiments/build_report_tables.py) and commit.
+- ALL 60 experiment tasks done (54 main + 6 robustness), 0 quadrature failures; 36 tests pass.
 - Extra findings (exploratory, in the report): stock-only log-log slopes N=40->160 are
   -0.08..-0.36 depending on cell (flatter for long maturities), DV -0.45..-0.49; with 0.1% costs
   the best N is interior (20-160; 160 is the grid edge); the Heston-vs-BS ordering in H2 depends
@@ -103,9 +99,11 @@ Dec 29-Jan 1 theory + BS | Jan 2-5 Heston pricer | Jan 6-8 simulation + hedging
 - Figures: results/figures/*.png (experiments/make_figures.py). Palette checked with
   experiments/validate_palette.py (Python port of the skill's JS validator; the 4-colour dot plot
   failed the normal-vision floor, so it was replaced by small multiples).
-- TODO: verify the 10 references (web search, DOI/link) and write the literature review;
-  decide whether to keep section 5 (calibration) as 'not implemented'; final read as a skeptical
-  professor; README update; 1-on-1 session with the user after publication.
+- References verified by web search on 2026-12-29 (DOIs/links in docs/report.md section 11). Andersen's
+  title was wrong in my first list (journal title is 'Simple and efficient simulation...'); his year/volume
+  and some DOIs (Merton, Albrecher, Hull-White) were not located: do not add them without checking.
+- TODO: final read as a skeptical professor; decide whether to drop section 5 (calibration, not
+  implemented); publish; 1-on-1 session with the user.
 - Committed as P (noreply email): code, tests, pre-registration D1/D2. Report and figures: commit below.
 
 

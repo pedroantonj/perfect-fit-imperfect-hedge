@@ -3,7 +3,7 @@
 > Status: complete draft. All numbers come from `results/` (valid re-run, seed 20270115)
 > and can be regenerated with the commands in section 12. Everything is on **synthetic**
 > Heston data: nothing here is evidence about the S&P 500 or any real market.
-> References are UNVERIFIED (see section 11).
+> References were checked by web search (see section 11); Andersen's year/volume and some DOIs are not confirmed.
 
 ## Abstract
 We study how well a seller of a European call hedges it when the true dynamics are
@@ -32,12 +32,17 @@ a pre-registered, reproducible comparison with a full test suite, including the
 numerical pitfalls of Fourier pricing in the hedging region near expiry.
 
 ## 2. Literature
-To be completed with verified references. Candidate sources (UNVERIFIED): Black and
-Scholes (1973); Merton (1973); Heston (1993); Albrecher et al. (2007) on the
-characteristic-function branch problem; Andersen (2008) on Heston simulation; El Karoui,
-Jeanblanc-Picque and Shreve (1998) on hedging with a wrong volatility; Bakshi, Cao and
-Chen (1997) on hedging performance of stochastic-volatility models; Hull and White
-(2017) on minimum-variance delta; Gatheral (2006) on the volatility surface.
+The pricing models are Black and Scholes (1973) and Merton (1973) for the benchmark and
+Heston (1993) for stochastic volatility; the numerical inversion uses Gil-Pelaez (1951) with
+the branch-stable characteristic function of Albrecher et al. (2007), and paths are simulated
+with Euler full truncation (Andersen's scheme, listed in section 11, is the more accurate
+alternative and was not used). El Karoui, Jeanblanc and Shreve (1998) show that hedging
+with a wrong volatility leaves a P&L driven by gamma and the difference of variances, the
+mechanism behind our misspecification results. Bakshi, Cao and Chen (1997) compare the
+hedging performance of option models empirically and report that stochastic volatility alone
+gave the best hedging among the models they considered; Hull and White (2017) study the
+minimum-variance delta; ours is the Heston-specific form of the same idea. Gatheral (2006) is the general reference
+for the volatility surface. This section is a short orientation, not a full literature review.
 
 ## 3. Framework
 Full derivations are in `docs/theory.md`. Summary:
@@ -183,6 +188,7 @@ the edge of the grid: the optimum there is 160 or higher.
 | rho0, N=20 | 0.262 | 0.253 | 0.253 | 0.129 | 0.253 | 1.000 | 1.038 |
 | rho0, N=80 | 0.214 | 0.200 | 0.200 | 0.066 | 0.200 | 1.000 | 1.073 |
 | xi0.45, N=20 | 0.278 | 0.314 | 0.253 | 0.123 | 0.283 | 0.806 | 0.884 |
+| xi0.45, N=80 | 0.223 | 0.264 | 0.199 | 0.067 | 0.231 | 0.753 | 0.846 |
 
 With rho = 0 the MV and Heston deltas coincide (ratio 1.000), as the formula implies;
 this checks the code but is not an empirical finding. The advantage of BS over Heston
@@ -228,12 +234,39 @@ instrument is worth more than any increase in rebalancing frequency; (iii) trans
 costs make an intermediate frequency optimal. Whether these patterns survive calibration
 to real surfaces, latent variance or jumps is open.
 
-## 11. References (ALL UNVERIFIED)
-Black, F. and Scholes, M. (1973); Merton, R. (1973); Heston, S. (1993); Albrecher, H.,
-Mayer, P., Schoutens, W., Tistaert, J. (2007); Andersen, L. (2008); El Karoui, N.,
-Jeanblanc-Picque, M., Shreve, S. (1998); Bakshi, G., Cao, C., Chen, Z. (1997); Hull, J.
-and White, A. (2017); Gatheral, J. (2006); Gil-Pelaez, J. (1951). Titles and DOIs must
-be checked before submission.
+## 11. References
+Bibliographic details checked by web search on 2026-12-29. A DOI is given only where a
+source listed it; "not located" means none appeared in the results, not that none exists.
+
+- Albrecher, H., Mayer, P., Schoutens, W. and Tistaert, J. (2007). The little Heston trap.
+  *Wilmott Magazine*, 2007(1), 83-92. No DOI located;
+  [working copy](https://www.ma.imperial.ac.uk/~ajacquie/IC_Num_Methods/IC_Num_Methods_Docs/Literature/HestonTrap.pdf).
+- Andersen, L. Simple and efficient simulation of the Heston stochastic volatility model.
+  *Journal of Computational Finance*. Year and volume NOT confirmed; no DOI located;
+  [Risk.net record](https://www.risk.net/journal-of-computational-finance/2160370/simple-and-efficient-simulation-of-the-heston-stochastic-volatility-model).
+  (An earlier working paper circulated as "Efficient simulation of the Heston stochastic volatility model", 2006.)
+- Bakshi, G., Cao, C. and Chen, Z. (1997). Empirical performance of alternative option pricing
+  models. *Journal of Finance*, 52(5), 2003-2049. DOI 10.1111/j.1540-6261.1997.tb02749.x
+  (as listed by one bibliographic database; not resolved here);
+  [EconPapers](https://econpapers.repec.org/RePEc:bla:jfinan:v:52:y:1997:i:5:p:2003-49).
+- Black, F. and Scholes, M. (1973). The pricing of options and corporate liabilities.
+  *Journal of Political Economy*, 81(3), 637-654. [doi:10.1086/260062](https://doi.org/10.1086/260062).
+- El Karoui, N., Jeanblanc, M. and Shreve, S. E. (1998). Robustness of the Black and Scholes
+  formula. *Mathematical Finance*, 8(2), 93-126.
+  [doi:10.1111/1467-9965.00047](https://doi.org/10.1111/1467-9965.00047).
+- Gatheral, J. (2006). *The Volatility Surface: A Practitioner's Guide*. Wiley.
+  ISBN 978-0-471-79251-2.
+- Gil-Pelaez, J. (1951). Note on the inversion theorem. *Biometrika*, 38(3-4), 481-482.
+  [doi:10.1093/biomet/38.3-4.481](https://doi.org/10.1093/biomet/38.3-4.481).
+- Heston, S. L. (1993). A closed-form solution for options with stochastic volatility with
+  applications to bond and currency options. *Review of Financial Studies*, 6(2), 327-343.
+  [doi:10.1093/rfs/6.2.327](https://doi.org/10.1093/rfs/6.2.327).
+- Hull, J. and White, A. (2017). Optimal delta hedging for options. *Journal of Banking &
+  Finance*, 82, 180-190. No DOI located;
+  [EconPapers](https://econpapers.repec.org/RePEc:eee:jbfina:v:82:y:2017:i:c:p:180-190).
+- Merton, R. C. (1973). Theory of rational option pricing. *Bell Journal of Economics and
+  Management Science*, 4(1), 141-183. No DOI located;
+  [JSTOR](https://www.jstor.org/stable/3003143).
 
 ## 12. Reproducibility
 ```

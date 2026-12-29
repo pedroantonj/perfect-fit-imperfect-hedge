@@ -286,14 +286,7 @@ Find parameters `p=(v_0,κ,θ,ξ,ρ)` minimising `Σ w_i (model_i(p) − market_
   zero-vol world has zero error; costs `c=0` reproduces costless results.
 - Reproducibility: fixed seeds, saved configs, versioned results.
 
-## 11. References (all UNVERIFIED; verify before citing)
-- Black & Scholes (1973), *The Pricing of Options and Corporate Liabilities*.
-- Merton (1973), *Theory of Rational Option Pricing*.
-- Heston (1993), *A Closed-Form Solution for Options with Stochastic Volatility...*
-- Albrecher, Mayer, Schoutens, Tistaert (2007), *The Little Heston Trap*.
-- Andersen (2008), *Efficient simulation of the Heston stochastic volatility model*.
-- El Karoui, Jeanblanc-Picqué, Shreve (1998), *Robustness of the Black and Scholes formula*.
-- Bakshi, Cao, Chen (1997), *Empirical performance of alternative option pricing models*.
-- Gatheral (2006), *The Volatility Surface*.
-- Hull & White (2017), *Optimal delta hedging for options*.
-- Gil-Pelaez (1951), *Note on the inversion theorem*.
+## 11. References
+See the checked list in `docs/report.md`, section 11 (bibliographic details verified by web
+search; Andersen's journal title is "Simple and efficient simulation of the Heston stochastic
+volatility model", year/volume not confirmed).
