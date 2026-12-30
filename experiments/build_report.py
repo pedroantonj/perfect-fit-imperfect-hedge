@@ -4,9 +4,11 @@ import sys
 sys.path.insert(0, "experiments")  # run from the repository root
 from build_report_tables import build
 from build_report_extra import extras
+from build_report_btc import btc_section
 
 T = build()
 EX = extras()
+BTC = btc_section()
 CAL, FIT, COST, H5, SEC = EX["cal"], EX["cal"]["fit"], EX["cost"], EX["h5"], EX["sec"]
 J = FIT["jumps"]
 
@@ -14,8 +16,11 @@ doc = f'''# Perfect Fit, Imperfect Hedge: Model Misspecification and Delta Hedgi
 
 Author: pedroanton
 
-> All numbers come from the files saved in `results/`. All data are **simulated** with illustrative
-> parameters. Nothing here is evidence about the S&P 500 or any real market, or about profitability.
+> All numbers come from the files saved in `results/`. Sections 1-15 use **simulated** data with
+> illustrative parameters and are not evidence about any real market. Section 16 is a separate **empirical**
+> study on Deribit BTC option trades (2024-12 to 2026-12): trades instead of quotes, no spreads, months
+> dropped for low liquidity, and low power. Its assumptions and biases are listed there. Nothing here is
+> evidence about profitability.
 > Evidence labels: **confirmatory** (rule written before the runs, self-reported), **exploratory**
 > (designed or added without such a rule) and **pending** (not done).
 
@@ -305,7 +310,7 @@ These are interpretations, not additional tests.
 - The primary metric is unstable for options with very small premiums.
 - Costs are proportional only, with no bid-ask asymmetry or market impact.
 - Loosened quadrature tolerances (D2) and a self-reported plan (D5).
-- **Pending:** real market data, filtering of the latent variance, several calibration dates and jump
+- **Pending (simulation study):** filtering of the latent variance, several calibration dates and jump
   specifications, replication of H3, and seed variability.
 
 ## 13. Conclusion
@@ -377,6 +382,17 @@ python experiments/run_calibration.py analyze
 python experiments/diagnose_h5.py
 python experiments/make_figures.py
 python experiments/make_extra_figures.py
+python experiments/build_report.py
+```
+
+## 16. Empirical extension: BTC options
+{BTC}
+
+To reproduce (public API; Deribit may stop serving the oldest months):
+
+```
+python experiments/fetch_btc_history.py
+python experiments/run_btc_parallel.py
 python experiments/build_report.py
 ```
 '''

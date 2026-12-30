@@ -2,7 +2,12 @@
 
 ## Project overview
 A simulation study of delta hedging a short European call: which hedge ratio works best, what rebalancing and
-trading costs do to it, and what happens when the hedger's model is not the true one. All data are **simulated**.
+trading costs do to it, and what happens when the hedger's model is not the true one. The main study uses
+**simulated** data. A separate extension uses **real** Deribit BTC option trades.
+
+> **BTC extension, assumptions and biases:** trades, not quotes (IV up to 6 h old); no bid-ask spread or option
+> fee; inverse perpetual treated as linear; months without a recent ATM trade dropped (liquidity, possibly not
+> random); 20 months and 54 calls, so power is low.
 
 ## Research question
 Does a model that fits option prices well also hedge well?
@@ -54,6 +59,17 @@ and no costs unless stated. "Verified" means read from the saved result files of
 
 ![Hedges relative to the BS delta in the market with jumps](results/figures/calibration_hedge.png)
 
+## Empirical extension: BTC options (real data)
+Monthly calls sold on the 1st (2024-12 to 2026-12) and hedged daily with the perpetual. Rules were committed
+before the results ([HYPOTHESES.md](HYPOTHESES.md), [DECISIONS.md](DECISIONS.md)).
+
+- Heston fitted option prices better than one Black-Scholes volatility in 20 of 20 months.
+- **No hedging difference was established:** every 95% interval for the paired RMSE differences contains zero.
+- The sign of Heston minus Black-Scholes changes with the 2 h trade-age window.
+- One month (2026-08) carries most of the squared error (exploratory check).
+
+Details and tables: [report, section 16](docs/report.md#16-empirical-extension-btc-options).
+
 ## Repository structure
 ```
 src/pfih/     pricing models, path simulator, hedging loop, metrics
@@ -78,7 +94,8 @@ The commands for a full rerun (hours of CPU, overwrites `results/`) are in the r
 For the notebooks: `pip install -e ".[notebooks]" && python -m ipykernel install --user --name pfih`.
 
 ## Limitations
-- Synthetic data with illustrative parameters: no evidence about real markets or about profitability.
+- Main study: synthetic data with illustrative parameters, no evidence about real markets or profitability.
+- BTC extension: see the assumptions at the top; nothing about profitability.
 - One main parameter set and one jump specification; the hedger observes the variance, which is not possible in practice.
 - In the jump experiment the calibrated strategies use the true model's variance state, not one filtered with the
   calibrated parameters.

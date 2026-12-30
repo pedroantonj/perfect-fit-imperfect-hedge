@@ -2,8 +2,11 @@
 
 Author: pedroanton
 
-> All numbers come from the files saved in `results/`. All data are **simulated** with illustrative
-> parameters. Nothing here is evidence about the S&P 500 or any real market, or about profitability.
+> All numbers come from the files saved in `results/`. Sections 1-15 use **simulated** data with
+> illustrative parameters and are not evidence about any real market. Section 16 is a separate **empirical**
+> study on Deribit BTC option trades (2024-12 to 2026-12): trades instead of quotes, no spreads, months
+> dropped for low liquidity, and low power. Its assumptions and biases are listed there. Nothing here is
+> evidence about profitability.
 > Evidence labels: **confirmatory** (rule written before the runs, self-reported), **exploratory**
 > (designed or added without such a rule) and **pending** (not done).
 
@@ -408,7 +411,7 @@ These are interpretations, not additional tests.
 - The primary metric is unstable for options with very small premiums.
 - Costs are proportional only, with no bid-ask asymmetry or market impact.
 - Loosened quadrature tolerances (D2) and a self-reported plan (D5).
-- **Pending:** real market data, filtering of the latent variance, several calibration dates and jump
+- **Pending (simulation study):** filtering of the latent variance, several calibration dates and jump
   specifications, replication of H3, and seed variability.
 
 ## 13. Conclusion
@@ -480,5 +483,63 @@ python experiments/run_calibration.py analyze
 python experiments/diagnose_h5.py
 python experiments/make_figures.py
 python experiments/make_extra_figures.py
+python experiments/build_report.py
+```
+
+## 16. Empirical extension: BTC options
+Data: Deribit BTC option trades, **empirical**; nothing is mixed with the simulated results.
+Sale on the 1st of each month from 2024-12 to 2026-12, three monthly calls (0.9, 1.0, 1.1 of the forward),
+hedged daily with the perpetual. Rules and hypotheses were committed before any result
+([HYPOTHESES.md](../HYPOTHESES.md), deviations in [DECISIONS.md](../DECISIONS.md)).
+
+**Assumptions and their bias**
+- Trades, not quotes. The premium comes from an IV up to 6 h old, assumed unchanged: not an executable price.
+- No bid-ask spread anywhere and no option fee, so the seller's P&L level is optimistic.
+- The current perpetual fee is applied to the whole period. The inverse perpetual is treated as linear.
+- Sale-day parameters and variance are kept until expiry; the basis is assumed to decay linearly.
+- Payoff uses the delivery price (an average before 08:00); the hedge closes at the 08:00 price.
+- Months without a recent ATM trade are dropped. This depends on liquidity and may not be random.
+- Sample limited by data availability. The IV rule was changed after seeing the liquidity of 2026-12-01.
+
+**Fit (6 h).** Heston had a smaller implied-volatility error than one ATM Black-Scholes volatility in
+20 of 20 months (median 3.0 against 6.2
+volatility points). The fits are often extreme: 13 of 20 touch a parameter bound and
+19 violate the Feller condition.
+
+**Hedging error (6 h).** P&L divided by premium.
+
+| Delta | RMSE, net | RMSE, without costs and funding | Mean, net | ES95, net (loss) |
+|---|---|---|---|---|
+| BS | 0.937 | 0.892 | -0.122 | 2.85 |
+| Heston | 0.877 | 0.818 | -0.122 | 2.94 |
+| Min-variance | 1.169 | 1.109 | -0.147 | 3.82 |
+
+**Paired RMSE differences, net, with 95% month-bootstrap intervals** (negative: the first is better).
+
+| Comparison | 6 h (main): 20 months, 54 calls | 2 h: 17 months, 43 calls | 24 h: 25 months, 75 calls |
+|---|---|---|---|
+| Heston - BS | -0.059 [-0.197, +0.188] | +0.102 [-0.047, +0.319] | -0.058 [-0.168, +0.124] |
+| Min-variance - BS | +0.232 [-0.137, +0.460] | +0.077 [-0.171, +0.371] | +0.167 [-0.176, +0.370] |
+| Min-variance - Heston | +0.292 [-0.087, +0.606] | -0.024 [-0.135, +0.055] | +0.225 [-0.104, +0.485] |
+
+![Fit error by month and paired hedging differences](../results/btc/main_figure.png)
+
+**Reading under the pre-registered rules**
+- H1 (Heston fits better): supported in the sample.
+- H2 (Heston delta does not beat BS): **inconclusive**. The sign changes with the 2 h window.
+- H3 (min-variance beats Heston): **not supported**; the 6 h point estimate goes the other way and the
+  interval contains zero.
+- H4 (signs stable across windows): not met for Heston - BS nor for Min-variance - Heston.
+- No difference is established. This is not evidence that the deltas are equal: power is low.
+
+**Exploratory, added after seeing the results.** The sale of 2026-08-01 carries 57% to
+77% of the squared error at 6 h (a large rally against a cheap 1.1 call). Without it:
+Heston - BS +0.056 [-0.076, +0.237]; Min-variance - BS +0.041 [-0.163, +0.289]; Min-variance - Heston -0.015 [-0.107, +0.059]. The primary metric is dominated by a few outcomes with small premiums.
+
+To reproduce (public API; Deribit may stop serving the oldest months):
+
+```
+python experiments/fetch_btc_history.py
+python experiments/run_btc_parallel.py
 python experiments/build_report.py
 ```

@@ -24,3 +24,12 @@
 - Reason: data availability. Deribit's public trade endpoints returned nothing for the dates tried
   before 2024-12-01. A rolling retention window is suspected but not verified.
 - When: decided before any hedging result.
+
+## 2026-12-30: BTC extension, Part B execution
+
+- No rule, parameter or code of the frozen pipeline changed.
+- The serial run was stopped part way through the 24 h window and restarted with
+  `experiments/run_btc_parallel.py` (one process per window and month). The 6 h and 2 h calibration
+  and case files were byte-identical to the serial ones.
+- Added after seeing the results (exploratory, not pre-registered): share of squared error by month
+  and paired differences without the largest month (2026-08).
