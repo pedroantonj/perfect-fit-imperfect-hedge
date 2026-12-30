@@ -77,7 +77,8 @@ this way, and the check was not done by a third party.
 - With small premiums, a few outcomes dominate RMSE divided by premium. I would choose a more robust primary
   metric in advance.
 - The real-data sample was too small to establish hedging differences. I would use a longer panel or more
-  frequent sale dates, accounting for overlapping paths.
+  frequent sale dates, accounting for overlapping paths. However, since retrieving real-life data is both expensive (to acquire) and resource-consuming, I was unable to get a better dataset on the first try.
+  
 
 ## Further work
 A small empirical side study on Deribit BTC options (20 months, 54 calls; trades, not quotes) established no
