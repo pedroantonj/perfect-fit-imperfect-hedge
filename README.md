@@ -1,13 +1,16 @@
 # Perfect Fit, Imperfect Hedge
 
+## TL;DR
+- Delta hedging a short European call under Heston and Bates (jumps) models, on **simulated** data.
+- Delta-vega cut hedging error by 28-58% against minimum-variance in 9 of 9 cells (no trading costs; costly options erase this).
+- Negative result: wrong parameters did not reliably hedge worse (worse in 2 cells, better in 7).
+- A small real-data BTC side study established no hedging difference.
+- Code and saved results included; hypotheses written before the runs (self-reported).
+
 ## Project overview
 A simulation study of delta hedging a short European call: which hedge ratio works best, what rebalancing and
-trading costs do to it, and what happens when the hedger's model is not the true one. The main study uses
-**simulated** data. A separate extension uses **real** Deribit BTC option trades.
-
-> **BTC extension, assumptions and biases:** trades, not quotes (IV up to 6 h old); no bid-ask spread or option
-> fee; inverse perpetual treated as linear; months without a recent ATM trade dropped (liquidity, possibly not
-> random); 20 months and 54 calls, so power is low.
+trading costs do to it, and what happens when the hedger's model is not the true one. All results below use
+**simulated** data.
 
 ## Research question
 Does a model that fits option prices well also hedge well?
@@ -33,9 +36,15 @@ Black-Scholes, Heston and Bates (Heston plus price jumps), priced by Fourier inv
 - **Minimum-variance delta:** stock only, adjusted for the correlation between price and variance.
 - **Delta-vega:** stock plus a second option, to offset variance exposure as well.
 
-## Main verified results
+## Main results
 The metric is the RMSE of the discounted hedging P&L divided by the premium (lower is better), with 40 rebalances
-and no costs unless stated. "Verified" means read from the saved result files of this simulation.
+and no costs unless stated. All figures are reported from the saved output files of the simulation.
+
+**Independent check** ([`experiments/verify_heston_independent.py`](experiments/verify_heston_independent.py)): the
+Heston-world results at 40 rebalances without costs were recomputed with a second implementation (other pricing
+integral, path scheme and seed, 20,000 paths). The cell counts below were reproduced except the ES95 one; the
+delta-vega reduction came out as 26% to 58%. Costs, jumps, the 1/sqrt(N) result and the BTC study were not checked
+this way, and the check was not done by a third party.
 
 **Heston world**
 - Minimum-variance beat the pure Heston delta in 9 of 9 cells.
@@ -44,7 +53,8 @@ and no costs unless stated. "Verified" means read from the saved result files of
 - **Negative result:** the hypothesis that wrong parameters hedge worse was not supported. The wrong-parameter
   delta was significantly worse in 2 cells and significantly better in 7.
 - The BS delta beat the Heston delta in 7 of 9 cells (exploratory; it did not with rho = -0.3 or 0 in the cell tested).
-- On the secondary tail metric (ES95) the minimum-variance delta beat the Heston delta in only 6 of 9 cells.
+- On the secondary tail metric (ES95) the minimum-variance delta beat the Heston delta in only 6 of 9 cells
+  (7 of 9 in the independent check: one cell is a near tie).
 
 **Costs (exploratory for the stress test)**
 - With 0.1% costs, more frequent rebalancing stops paying off in many cells; in others the best value is the
@@ -59,16 +69,20 @@ and no costs unless stated. "Verified" means read from the saved result files of
 
 ![Hedges relative to the BS delta in the market with jumps](results/figures/calibration_hedge.png)
 
-## Empirical extension: BTC options (real data)
-Monthly calls sold on the 1st (2024-12 to 2026-12) and hedged daily with the perpetual. Rules were committed
-before the results ([HYPOTHESES.md](HYPOTHESES.md), [DECISIONS.md](DECISIONS.md)).
+## What I learned and what I would do differently
+- Hypotheses without an external timestamp are weak evidence. Next time I would register them (for example on
+  OSF) or push them to a public repository before any run.
+- A numerical defect invalidated my first run. I would test the pricer against reference values before
+  launching long experiments.
+- With small premiums, a few outcomes dominate RMSE divided by premium. I would choose a more robust primary
+  metric in advance.
+- The real-data sample was too small to establish hedging differences. I would use a longer panel or more
+  frequent sale dates, accounting for overlapping paths.
 
-- Heston fitted option prices better than one Black-Scholes volatility in 20 of 20 months.
-- **No hedging difference was established:** every 95% interval for the paired RMSE differences contains zero.
-- The sign of Heston minus Black-Scholes changes with the 2 h trade-age window.
-- One month (2026-08) carries most of the squared error (exploratory check).
-
-Details and tables: [report, section 16](docs/report.md#16-empirical-extension-btc-options).
+## Further work
+A small empirical side study on Deribit BTC options (20 months, 54 calls; trades, not quotes) established no
+hedging difference: [report, section 16](docs/report.md#16-empirical-extension-btc-options),
+[notebook 07](notebooks/07_btc_empirical.ipynb).
 
 ## Repository structure
 ```
@@ -94,8 +108,7 @@ The commands for a full rerun (hours of CPU, overwrites `results/`) are in the r
 For the notebooks: `pip install -e ".[notebooks]" && python -m ipykernel install --user --name pfih`.
 
 ## Limitations
-- Main study: synthetic data with illustrative parameters, no evidence about real markets or profitability.
-- BTC extension: see the assumptions at the top; nothing about profitability.
+- Synthetic data with illustrative parameters: no evidence about real markets or about profitability.
 - One main parameter set and one jump specification; the hedger observes the variance, which is not possible in practice.
 - In the jump experiment the calibrated strategies use the true model's variance state, not one filtered with the
   calibrated parameters.
