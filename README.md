@@ -10,7 +10,7 @@
 ## Project overview
 A simulation study of delta hedging a short European call: which hedge ratio works best, what rebalancing and
 trading costs do to it, and what happens when the hedger's model is not the true one. All results below use
-**simulated** data.
+**simulated** data (except, of course, for the above-mentioned BTC study).
 
 ## Research question
 Does a model that fits option prices well also hedge well?
