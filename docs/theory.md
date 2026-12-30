@@ -3,8 +3,8 @@
 Self-contained reading guide for the whole project. Goal: you can derive and
 explain every formula used in the code. Notation: spot `S`, strike `K`,
 maturity `T`, rate `r`, dividend yield `q`, volatility `σ`, `N(·)` standard
-normal CDF, `φ_N` its density. All formulas are standard; references at the end
-are UNVERIFIED until checked.
+normal CDF, `φ_N` its density. All formulas are standard; checked bibliographic
+references are listed in the report (see section 11 below).
 
 ---
 
@@ -140,14 +140,15 @@ P&L_seller = ∫_0^T e^{−rt} ½ Γ̂(t,S_t) S_t² (σ̂² − σ²_t) dt.
 Since `Γ̂>0` for a vanilla, the seller profits in expectation if `σ̂ > σ`, loses
 otherwise, **and this bias does not vanish as `N→∞`**. The profit is
 concentrated where gamma is large (near the strike, near expiry): path
-dependence of the P&L even with a European payoff. This is why model
-misspecification matters more than rebalancing frequency.
+dependence of the P&L even with a European payoff. Rebalancing more often
+therefore cannot remove a volatility misspecification; how large it is relative
+to the discretisation error depends on the case.
 
 **Transaction costs.** With proportional cost `c` per unit of traded notional,
 cost at date `i` is `c·|Δ_i − Δ_{i−1}|·S_{t_i}`. Hedging more often lowers
 variance (`~1/√N`) but raises costs (`turnover` grows like `√N` for the
-mean absolute delta change). Expect a trade-off and an optimal frequency
-(hypothesis H2).
+mean absolute delta change). Expect a trade-off and an optimal frequency (examined
+as an exploratory analysis in the report).
 
 ## 6. Heston model
 
@@ -190,14 +191,14 @@ under the stock-numeraire measure. Numerics: truncate the integral at a large
 `U` (check convergence in `U`), use adaptive quadrature or Gauss–Legendre; the
 integrand is oscillatory and decays, but slowly for short maturities.
 
-**Greeks.** Delta `= e^{−qT} P1`. Others by finite differences (with fixed
-step and convergence tests) or analytic differentiation of the integrand.
+**Greeks.** Delta `= e^{−qT} P1`. The code obtains `V_v` by analytic
+differentiation of the integrand; finite differences are used to test both.
 
-**Validation tests (physical reasoning, not just "it runs"):**
+**Validation checks (physical reasoning, not just "it runs"):**
 1. `ξ → 0`, `v_0=θ`: Heston `→` Black–Scholes with `σ=√v_0`.
 2. Put–call parity (`P2`, `P1` formulas).
 3. Monte Carlo price within standard error of the Fourier price.
-4. Prices stay inside no-arbitrage bounds; monotone in `K`.
+4. Prices decrease in `K` (tested); no-arbitrage bounds (no explicit test).
 
 ## 7. Simulating Heston
 
@@ -215,11 +216,12 @@ strategies (same paths for each hedger) so that differences are paired.
 ## 8. Hedging experiment
 
 For each simulated path under `P` (drift `μ`; keep it explicit):
-1. Sell one call at `t=0` at the model price (the strategy's model).
+1. Sell one call at `t=0` at the true model price (the same premium for every
+   strategy).
 2. At each rebalance date, compute the strategy's delta, trade, pay costs.
 3. At `T`, settle the payoff, compute **discounted** P&L.
 
-**Strategies:** (a) BS delta with a chosen `σ̂` (e.g. `√v_0`, implied vol);
+**Strategies:** (a) BS delta at the implied vol of the premium at `t=0`, held fixed;
 (b) Heston delta with the true parameters; (c) Heston delta with perturbed
 parameters (misspecification); (d) minimum-variance delta; (e) delta-vega.
 
@@ -235,7 +237,9 @@ parameters (misspecification); (d) minimum-variance delta; (e) delta-vega.
 **Delta-vega hedge.** Add a second option `O` with `Δ_O, ν_O` (vega-like
 sensitivities `V_v`). Solve the 2x2 system: `ν_V − h ν_O = 0` gives
 `h = ν_V/ν_O`, and `Δ = Δ_V − h Δ_O`. It neutralises first-order exposure to
-both risk factors, but doubles transaction costs and needs a second option.
+both risk factors, but needs a second option and pays costs on trading it. Its
+total cost can be higher or lower than a stock-only hedge, because the stock
+position changes too.
 
 **Metrics.** Let `E_j` be the discounted hedging error on path `j`, `V_0` the
 initial premium, no costs:
@@ -243,19 +247,21 @@ initial premium, no costs:
 primary: RMSE/V_0 = sqrt( (1/M) Σ_j E_j² ) / V_0   (= sqrt(bias² + std²)/V_0)
 ES95 = mean of the worst 5% of P&L (loss tail)
 ```
-Secondary: results **with** costs, turnover `Σ|ΔΔ|`, mean, std, skewness.
+Secondary: ES95, results **with** costs, turnover `Σ|ΔΔ|`, mean, std.
 Range restriction: moneyness `K/S_0 ∈ [0.9, 1.1]`, maturities `{1,3,6}` months
 (far OTM premiums are tiny, the ratio explodes). The primary metric, the range
-and the hypotheses H1–H3 are fixed **before running** and not changed after
-seeing results; any extra analysis is labelled exploratory.
+and the hypotheses H1, H3, H4 and H5 were written **before the confirmatory runs**
+(self-reported, see `preregistration.md`); H2 came from a pilot and is
+exploratory, as is any extra analysis.
 
 **Statistics.** Monte Carlo standard error `std(E)/√M`; bootstrap confidence
-intervals for ES; *paired* differences between strategies on common paths. A
-difference is only meaningful relative to its standard error. Do not claim
-general superiority from one parameter set; vary `ρ`, `ξ`, `κ`, `v_0`, `N`,
-cost level.
+intervals for *paired* differences in the primary metric between strategies on
+common paths (ES95 is reported without intervals). A difference is only
+meaningful relative to its standard error. Do not claim general superiority from
+one parameter set. The experiments vary `ρ`, `ξ`, `κ`, `N` and the cost level,
+but not `v_0`.
 
-## 9. Calibration (extension after the core)
+## 9. Calibration
 
 Find parameters `p=(v_0,κ,θ,ξ,ρ)` minimising `Σ w_i (model_i(p) − market_i)²`.
 - *Price space* overweights expensive (ITM/long) options; *implied-vol space*
@@ -266,25 +272,28 @@ Find parameters `p=(v_0,κ,θ,ξ,ρ)` minimising `Σ w_i (model_i(p) − market_
   (`scipy.optimize.least_squares`), diagnostics (status, residuals, parameter
   spread across starts).
 - **Identifiability:** different parameter sets can give almost the same
-  surface (e.g. `κ`, `θ`, `ξ` trade off), so a perfect fit does not imply
-  stable parameters and therefore not stable hedge ratios. This is the project's
-  thesis: **fit quality is evidence about prices on today's surface, not about
-  dynamics.** Compare fit metrics (RMSE, MAE, relative error) with parameter
-  stability across days and out-of-sample hedging.
-- In the synthetic setting, fit Heston to a surface generated by a different
-  "truth" (e.g. Bates, Heston plus jumps, if time) to show perfect fit with
-  imperfect hedge.
+  surface (e.g. `κ`, `θ`, `ξ` trade off), so a close fit need not give stable
+  parameters or hedge ratios. The motivating idea of the project is that **fit
+  quality is evidence about prices on today's surface, not about dynamics.**
+  Parameter stability across dates was not studied.
+- The experiment fits Heston to a surface generated by a different "truth"
+  (Bates, section 10b) and then hedges in that world. Limitation: the calibrated
+  strategies receive the true model's variance state, not one estimated with the
+  calibrated model.
 
 ## 10. Validation checklist (executing without errors is not evidence)
 
-- BS: parity, reference values, limits (`σ→0`, `T→0`, deep ITM/OTM), Greeks vs
-  finite differences, Monte Carlo agreement.
-- Heston: limit to BS, Fourier vs Monte Carlo, convergence in integration
-  limit, stability for long maturities.
-- Hedging loop: with `N→∞` and true vol the error `→0` like `1/√N`
-  (**a plot of this slope is a test of the whole pipeline**); a perfectly
-  zero-vol world has zero error; costs `c=0` reproduces costless results.
-- Reproducibility: fixed seeds, saved configs, versioned results.
+Covered by `tests/`:
+- BS: parity, a reference value, Greeks vs finite differences, implied-vol
+  round trip.
+- Heston and Bates: limit to BS, zero jump intensity reproduces Heston, Fourier
+  vs Monte Carlo, comparison with adaptive quadrature, truncation of the
+  integration limit.
+- Hedging loop: in a near-BS world the error falls like `1/√N` (**this slope is a
+  test of the whole pipeline**); costs are accounted for exactly.
+
+Not covered by a test: BS limits (`σ→0`, `T→0`, deep ITM/OTM), BS against Monte
+Carlo, a zero-volatility hedging world.
 
 ## 10b. Jumps (Bates model) and calibration
 
@@ -312,6 +321,4 @@ inverting the model price at every optimiser step. Fit quality is then reported 
 argument of section 5 does not apply: even the true model's delta leaves a residual of order one per jump.
 
 ## 11. References
-See the checked list in `docs/report.md`, section 11 (bibliographic details verified by web
-search; Andersen's journal title is "Simple and efficient simulation of the Heston stochastic
-volatility model", year/volume not confirmed).
+See the reference list in [`report.md`](report.md), section 14.

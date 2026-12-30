@@ -4,8 +4,10 @@ Style follows the dataviz skill: categorical hues assigned in fixed order by str
 (never cycled), thin marks with distinct marker shapes as secondary encoding, one
 y-axis per panel (small multiples instead of dual axes), recessive grid, text in ink
 colours (never in the series colour). The palette is the skill's reference palette,
-slots 1-5; its validator could not be run here (no JavaScript runtime), so the colours
-rely on the documented validation of that palette plus marker and legend encoding.
+slots 1-5. experiments/validate_palette.py (light surface) passes it for adjacent pairs,
+with a contrast warning for three colours, and fails the normal-vision floor when all
+pairs are compared, so identity never relies on colour alone: marker shapes, legends
+and report tables carry it too.
 """
 
 from pathlib import Path
