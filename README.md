@@ -77,7 +77,7 @@ experiments/  runners, analysis, figures, report generator
 configs/      main and replication settings
 results/      saved tables, verdicts and figures (summary: results/README.md)
 docs/         report.md, preregistration.md, theory.md
-notebooks/    six notebooks on the mathematics, validation and experiments
+notebooks/    seven notebooks: mathematics, validation, experiments and the BTC extension
 tests/        pytest suite
 ```
 
